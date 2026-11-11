@@ -7,6 +7,7 @@ import 'package:omi/backend/preferences.dart';
 import 'package:omi/brand.dart';
 import 'package:omi/env/backend_url_override.dart';
 import 'package:omi/env/env.dart';
+import 'package:omi/pages/settings/summary_model_card.dart';
 
 /// Where this phone sends audio and talks to: the user's own TTM server (Docker on a LAN, tailnet or domain).
 class ServerPage extends StatefulWidget {
@@ -128,11 +129,16 @@ class _ServerPageState extends State<ServerPage> {
             FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
             OutlinedButton(onPressed: _busy ? null : _test, child: Text(_busy ? 'Testing…' : 'Test connection')),
           ]),
-          const SizedBox(height: 28),
+          const SizedBox(height: 12),
           Text(
             'Plain http:// is accepted only on a private network (tailnet, LAN, localhost). Public addresses must use https://.',
             style: t.bodySmall,
           ),
+          const SizedBox(height: 28),
+          const Divider(),
+          const SizedBox(height: 16),
+          const SummaryModelCard(),
+          const SizedBox(height: 24),
         ],
       ),
     );

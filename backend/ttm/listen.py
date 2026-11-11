@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import numpy as np
 from fastapi import WebSocket, WebSocketDisconnect
 
-from . import audio, db, providers, speakers
+from . import audio, daily, db, providers, speakers
 from .auth import ws_uid
 from .config import settings
 
@@ -135,7 +135,7 @@ class Session:
         if len(" ".join(s["text"] for s in segs)) < settings.min_conversation_chars:
             log.info("conversation too short, dropped")
             return
-        # No AI call while recording: a plain title now; the nightly recap (daily.py) fills in the summary.
+        # Plain first-words title now (instant); the model summary is added below, and the nightly job retries it if that fails.
         title = providers.quick_title(transcript)
         now = time.time()
         conv = {
@@ -144,6 +144,11 @@ class Session:
             "structured": {"title": title, "overview": " ".join(x["text"] for x in segs)[:200], "emoji": "", "category": "other", "action_items": []},
             "transcript_segments": segs, "apps_results": [], "plugins_results": [], "photos": [], "audio_files": [],
         }
+        # Summarize right away with the configured (local) model; if it is slow or down the plain title stays and the nightly job retries.
+        try:
+            await asyncio.wait_for(daily.digest_conversation(conv, self.language), 90)
+        except Exception as e:
+            log.warning("immediate summary skipped: %s", e)
         db.conv_put(self.uid, conv)
         log.info("conversation %s stored (%d segments)", conv["id"], len(segs))
         await self.send({"type": "memory_created", "memory": conv, "messages": []})

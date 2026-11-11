@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 import numpy as np
 
+from . import db
 from .config import settings
 
 TEMPLATES = Path(__file__).parent / "templates"
@@ -41,26 +42,36 @@ def load_template(name: str) -> str:
     return (custom if custom.exists() else TEMPLATES / name).read_text(encoding="utf-8")
 
 
+def llm_cfg() -> dict:
+    """Effective LLM settings: environment defaults, overridden by what the user saved in the app (server-wide)."""
+    c = {"provider": settings.llm_provider, "base_url": settings.llm_base_url, "model": settings.llm_model,
+         "api_key": settings.llm_api_key, "no_think": settings.llm_no_think}
+    c.update({k: v for k, v in db.kv_get("_server", "llm", {}).items() if v not in (None, "")})
+    c["base_url"] = c["base_url"].rstrip("/")
+    return c
+
+
 async def complete(prompt: str, max_tokens: int | None = None) -> str:
-    p = settings.llm_provider
-    if p == "none" or not settings.llm_model:
+    cfg = llm_cfg()
+    p = cfg["provider"]
+    if p == "none" or not cfg["model"]:
         raise RuntimeError("no LLM configured")
     budget = max_tokens or settings.llm_max_tokens
-    extra = {"chat_template_kwargs": {"enable_thinking": False}} if settings.llm_no_think else {}
+    extra = {"chat_template_kwargs": {"enable_thinking": False}} if cfg["no_think"] else {}
     async with httpx.AsyncClient(timeout=settings.llm_timeout) as c:
         if p == "anthropic":
             r = await c.post(
-                (settings.llm_base_url or "https://api.anthropic.com") + "/v1/messages",
-                headers={"x-api-key": settings.llm_api_key, "anthropic-version": "2023-06-01"},
-                json={"model": settings.llm_model, "max_tokens": budget, "messages": [{"role": "user", "content": prompt}]},
+                (cfg["base_url"] or "https://api.anthropic.com") + "/v1/messages",
+                headers={"x-api-key": cfg["api_key"], "anthropic-version": "2023-06-01"},
+                json={"model": cfg["model"], "max_tokens": budget, "messages": [{"role": "user", "content": prompt}]},
             )
             r.raise_for_status()
             return "".join(b.get("text", "") for b in r.json()["content"])
         for attempt in range(2):
             r = await c.post(
-                f"{settings.llm_base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {settings.llm_api_key}"} if settings.llm_api_key else {},
-                json={"model": settings.llm_model, "max_tokens": budget, "messages": [{"role": "user", "content": prompt}], **extra},
+                f"{cfg['base_url']}/chat/completions",
+                headers={"Authorization": f"Bearer {cfg['api_key']}"} if cfg["api_key"] else {},
+                json={"model": cfg["model"], "max_tokens": budget, "messages": [{"role": "user", "content": prompt}], **extra},
             )
             r.raise_for_status()
             ch = r.json()["choices"][0]

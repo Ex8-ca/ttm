@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from . import daily, db, listen, speakers
+from . import daily, db, listen, providers, speakers
 from .auth import uid_from_headers
 from .config import settings
 
@@ -135,6 +135,46 @@ async def conversation(cid: str, request: Request):
 @app.delete("/v1/conversations/{cid}")
 async def conversation_delete(cid: str, request: Request):
     return {"status": "ok"} if db.conv_delete(request.state.uid, cid) else JSONResponse({"detail": "not found"}, status_code=404)
+
+
+# ---- server settings the app can change (summary model) ----
+@app.get("/v1/ttm/settings")
+async def ttm_settings():
+    c = providers.llm_cfg()
+    return {"llm": {"provider": c["provider"], "base_url": c["base_url"], "model": c["model"], "no_think": bool(c["no_think"]),
+                    "has_key": bool(c["api_key"])},
+            "daily_delivery": {"configured": bool(settings.daily_hook_url), "kind": settings.daily_hook_kind}}
+
+
+@app.patch("/v1/ttm/settings")
+async def ttm_settings_patch(request: Request):
+    b = (await request.json()).get("llm", {})
+    cur = dict(db.kv_get("_server", "llm", {}))
+    if "provider" in b and b["provider"] in ("openai", "anthropic", "none"):
+        cur["provider"] = b["provider"]
+    if "base_url" in b:
+        u = str(b["base_url"]).strip()
+        if u and not re.match(r"^https?://[^\s]+$", u):
+            return JSONResponse({"detail": "base_url must start with http:// or https://"}, status_code=400)
+        cur["base_url"] = u
+    if "model" in b:
+        cur["model"] = str(b["model"]).strip()
+    if b.get("api_key"):                 # empty string = keep the saved key; the key is never sent back to the app
+        cur["api_key"] = str(b["api_key"]).strip()
+    if "no_think" in b:
+        cur["no_think"] = bool(b["no_think"])
+    db.kv_set("_server", "llm", cur)
+    return {"status": "ok"}
+
+
+@app.post("/v1/ttm/settings/test-llm")
+async def ttm_test_llm():
+    t = time.time()
+    try:
+        out = await providers.complete("Reply with exactly the word: OK", max_tokens=300)
+        return {"ok": bool(out.strip()), "ms": int((time.time() - t) * 1000), "reply": out.strip()[:80]}
+    except Exception as e:
+        return {"ok": False, "ms": int((time.time() - t) * 1000), "error": f"{type(e).__name__}: {str(e)[:160]}"}
 
 
 # ---- daily recaps ----

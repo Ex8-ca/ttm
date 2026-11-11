@@ -32,7 +32,17 @@ In the app: **Settings → Server**, enter `http://<tailnet-or-LAN-address>:8794
 The summary prompt is a plain file: `ttm/templates/summary.md`. Override it by placing a file with the same name in
 `$TTM_DATA_DIR/templates/` (mounted at `./data/templates/`). It must make the model return the JSON object described in it.
 
-## Daily recap (the only time an LLM is used)
+## Summaries
+
+* **Right after a conversation ends** (silence for `conversation_timeout`, default 120 s) the configured model writes its title,
+  summary, emoji, category and action items, and the app gets it immediately. If the model is down, the conversation keeps a plain
+  title and the nightly job retries.
+* **At the end of the day** (local hour set in the app, default 23:00) one recap is written for the whole day (Daily Recaps screen)
+  and, if `TTM_DAILY_HOOK_URL` is set, handed to another system such as a Hermes agent.
+* **Choose the model in the app:** Settings -> Server -> Summary model (address, model name, API key, "turn off thinking").
+  It is stored on your server and overrides the environment defaults. The key never goes back to the phone.
+
+## Daily recap
 
 Nothing is sent to a language model while you are recording. Once a day, at the local hour set in the app (default 23:00, in the
 timezone the phone reports), the server summarizes that day: each conversation gets a title/summary/action items, then one
