@@ -1,5 +1,9 @@
 # TTM backend. Run:  cp .env.example .env  (edit)  &&  docker compose up -d
 # Reach it from your phone over your tailnet/LAN at http://<this-machine>:8794 (set it in the app: Settings -> Server).
+#
+# Spoken replies (optional; needs an NVIDIA GPU + the NVIDIA Container Toolkit; ~3.5 GB of VRAM, fine on a 16 GB card):
+#     docker compose --profile voice up -d
+# and put  TTM_TTS_URL=http://tts:8780  in .env. Without it the app reads replies with the phone's own voice.
 services:
   ttm:
     build: .
@@ -11,3 +15,28 @@ services:
       - ./data:/data                          # database, voiceprints, optional template overrides
     extra_hosts:
       - "host.docker.internal:host-gateway"   # lets the container reach a Whisper/LLM server running on the host
+
+  tts:
+    profiles: ["voice"]
+    build: ../tts
+    image: ttm-tts:latest
+    restart: unless-stopped
+    # Published on this machine only (127.0.0.1), never to the network. The ttm container reaches it as http://tts:8780; a backend
+    # run outside Docker uses TTM_TTS_URL=http://127.0.0.1:8780.
+    ports:
+      - "127.0.0.1:8780:8780"
+    volumes:
+      - tts-cache:/cache                      # downloaded model (~3 GB), kept between restarts
+      - ./data/voices-tts:/voices             # drop a 6-15 s clean recording of ONE consenting person here to add a cloned voice
+    environment:
+      TTS_DEVICE: auto
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  tts-cache:

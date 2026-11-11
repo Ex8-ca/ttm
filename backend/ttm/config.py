@@ -37,6 +37,10 @@ class Settings:
     timezone = os.getenv("TTM_TIMEZONE", "UTC")                    # used until the phone reports its own timezone
     daily_hour = int(os.getenv("TTM_DAILY_HOUR", "23"))            # local hour the daily recap runs (per-user setting overrides)
 
+    # --- voice (text-to-speech): the Chatterbox service in ../tts. Empty = off; the app then speaks with the phone's own voice ---
+    tts_url = os.getenv("TTM_TTS_URL", "").rstrip("/")             # e.g. http://tts:8780 (docker compose --profile voice) or http://host:8780
+    tts_timeout = int(os.getenv("TTM_TTS_TIMEOUT", "120"))
+
     # --- end-of-day delivery: after the nightly recap is built, send it somewhere (e.g. Hermes) ---
     daily_hook_url = os.getenv("TTM_DAILY_HOOK_URL", "").rstrip("/")     # hermes: the OpenAI-compatible base url, e.g. http://localhost:6789/v1
     daily_hook_kind = os.getenv("TTM_DAILY_HOOK_KIND", "json")            # json | hermes

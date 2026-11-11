@@ -10,14 +10,15 @@ from pathlib import Path
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from . import daily, db, listen, providers, speakers, voice_routes
+from . import chat_routes, daily, db, listen, providers, speakers, voice_routes
 from .auth import uid_from_headers
 from .config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 HERE = Path(__file__).parent
 app = FastAPI(title="TTM backend", version="0.1.0")
-app.include_router(voice_routes.router)     # before the catch-all, so these win over contract replies
+app.include_router(voice_routes.router)
+app.include_router(chat_routes.router)     # before the catch-all, so these win over contract replies
 
 @app.on_event("startup")
 async def _startup():
@@ -218,11 +219,6 @@ async def ds_create(request: Request):
 async def ds_get_one(sid: str, request: Request):
     s = db.daily_get(request.state.uid, sid)
     return s if s else JSONResponse({"detail": "not found"}, status_code=404)
-
-
-@app.get("/v2/messages")
-async def messages():
-    return []
 
 
 # ---- live audio ----

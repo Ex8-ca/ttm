@@ -46,6 +46,22 @@ The summary prompt is a plain file: `ttm/templates/summary.md`. Override it by p
 * **Limits:** one shared voice folder per server (fine for one household; multi-user needs per-user folders). Spoken replies
   (Voice Response) are not built yet.
 
+## Ask TTM, and hear the answer
+
+* **Ask:** the app's Chat tab (typed) and voice questions go to `/v2/messages` and `/v2/voice-messages`. The configured summary model
+  answers from the conversations that best match your question (keyword scoring plus a date window for "today", "yesterday",
+  "this week", "last week"), in one to three short sentences. If the notes do not contain the answer it says so.
+* **Hear it:** with the voice service running, replies are spoken by Chatterbox (Resemble AI, MIT licence) and streamed as MP3, so
+  speech starts after the first sentence (about 1 s on an RTX 5080). Without it the app falls back to the phone's own voice.
+* **Run it:** `docker compose --profile voice up -d`, then set `TTM_TTS_URL` (see `.env.example`). Needs an NVIDIA GPU and the NVIDIA
+  Container Toolkit. It uses about 4 GB of VRAM, so a 16 GB card also has room for Whisper (about 1.5 GB) and a mid-size local model.
+  The image is about 8 GB and the first start downloads the model (about 3 GB).
+* **Voices:** the built-in voice needs nothing. To add a cloned voice, put a clean 6-15 s recording of ONE person who agreed to it in
+  `data/voices-tts/` (create the folder yourself before the first start, or Docker makes it root-owned), then choose it in the app.
+  Chatterbox marks its output with an inaudible watermark; do not use cloned voices to imitate people without their consent.
+* **Limits:** answers are only as good as the transcripts; retrieval is keyword-based, so vague questions can miss. One
+  speech request is generated at a time. English only for now.
+
 ## Summaries
 
 * **Right after a conversation ends** (silence for `conversation_timeout`, default 120 s) the configured model writes its title,

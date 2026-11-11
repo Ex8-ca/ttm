@@ -1,0 +1,179 @@
+"""Routes for chat, voice questions and spoken replies. Included before the catch-all so they win over contract replies."""
+import asyncio
+import json
+import logging
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+
+from . import chat, db, people, providers, speech
+
+log = logging.getLogger("ttm.chat")
+router = APIRouter()
+
+
+def _err(detail, code=400):
+    return JSONResponse({"detail": detail}, status_code=code)
+
+
+# ---- chat sessions / messages ----
+def _session_wire(s):
+    return {"id": s["id"], "created_at": s["created_at"], "updated_at": s["updated_at"], "title": s.get("title") or "New chat",
+            "message_count": s.get("message_count", 0), "starred": bool(s.get("starred")), "preview": s.get("preview")}
+
+
+@router.post("/v2/chat-sessions")
+async def session_create(request: Request):
+    return _session_wire(chat.session_new(request.state.uid))
+
+
+@router.get("/v2/chat-sessions")
+async def session_list(request: Request, limit: int = 50, offset: int = 0):
+    return [_session_wire(s) for s in db.chat_session_list(request.state.uid, limit, offset)]
+
+
+@router.delete("/v2/chat-sessions/{sid}")
+async def session_delete(sid: str, request: Request):
+    return {"status": "ok"} if db.chat_session_delete(request.state.uid, sid) else _err("not found", 404)
+
+
+@router.post("/v2/chat/generate-title")
+async def generate_title(request: Request):
+    b = await request.json()
+    first = next((m["text"] for m in b.get("messages", []) if m.get("sender") == "human"), "")
+    title = (first.strip().rstrip("?.! ")[:48] or "New chat")
+    if b.get("session_id"):
+        chat.session_touch(request.state.uid, b["session_id"], title=title)
+    return {"title": title}
+
+
+@router.get("/v2/messages")
+async def messages(request: Request, chat_session_id: str | None = None, limit: int = 100, offset: int = 0):
+    uid = request.state.uid
+    if not chat_session_id:                                   # "the current chat": the newest session
+        s = db.chat_session_list(uid, 1)
+        if not s:
+            return []
+        chat_session_id = s[0]["id"]
+    return db.chat_messages(uid, chat_session_id, limit=limit, offset=offset)
+
+
+@router.post("/v2/messages")
+async def send_message(request: Request, chat_session_id: str | None = None):
+    uid = request.state.uid
+    body = await request.json()
+    text = str(body.get("text", "")).strip()
+    if not text:
+        return _err("empty message")
+    sid = chat_session_id or (db.chat_session_list(uid, 1) or [chat.session_new(uid)])[0]["id"]
+    if not db.chat_session_get(uid, sid):
+        sid = chat.session_new(uid)["id"]
+    return StreamingResponse(chat.reply(uid, sid, text), media_type="text/event-stream")
+
+
+# ---- voice questions ----
+async def _transcribe_upload(files, language) -> str:
+    texts = []
+    for f in files:
+        x = await asyncio.to_thread(people.decode_audio, await f.read())
+        t = await providers.transcribe(x, language or "en")
+        if t:
+            texts.append(t)
+    return " ".join(texts).strip()
+
+
+async def _form_files(request: Request):
+    form = await request.form()
+    files = [v for k, v in form.multi_items() if hasattr(v, "read")]
+    return files, form.get("language")
+
+
+@router.post("/v2/voice-message/transcribe")
+async def voice_transcribe(request: Request):
+    files, lang = await _form_files(request)
+    if not files:
+        return _err("no audio")
+    try:
+        t = await _transcribe_upload(files, lang)
+    except ValueError as e:
+        return _err(str(e))
+    except Exception as e:
+        log.warning("transcribe failed: %s", type(e).__name__)
+        return _err("transcription server unavailable", 503)
+    return {"transcript": t, "language": lang, "outcome": "ok" if t else "empty_transcript"}
+
+
+@router.post("/v2/voice-messages")
+async def voice_message(request: Request):
+    """Speak a question, get the answer streamed back (the app reads it aloud with /v2/tts/synthesize)."""
+    uid = request.state.uid
+    files, lang = await _form_files(request)
+    if not files:
+        return _err("no audio")
+    try:
+        question = await _transcribe_upload(files, lang)
+    except Exception as e:
+        log.warning("voice question transcription failed: %s", type(e).__name__)
+        return _err("transcription server unavailable", 503)
+    if not question:
+        async def empty():
+            yield "error: " + json.dumps({"error": "empty_transcript", "message": "I did not catch that."}) + "\n"
+        return StreamingResponse(empty(), media_type="text/event-stream")
+    sid = (db.chat_session_list(uid, 1) or [chat.session_new(uid)])[0]["id"]
+
+    async def stream():
+        human_id = None
+        q = chat._msg(uid, sid, "human", question)
+        human_id = q["id"]
+        yield "message: " + chat.b64(q) + "\n"               # the app shows what it heard
+        async for line in chat.reply(uid, sid, question, human_id=human_id):
+            yield line
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+# ---- spoken replies ----
+@router.get("/v1/tts/voices")
+async def tts_voices(request: Request):
+    names = await speech.list_voices()
+    return {"default_voice_id": "default", "voices": [{"id": n, "name": "Built-in voice" if n == "default" else n.replace("_", " ").title()} for n in names]}
+
+
+@router.get("/v1/users/voice")
+async def get_voice(request: Request):
+    return {"voice_id": speech.preferred_voice(request.state.uid)}
+
+
+@router.put("/v1/users/voice")
+async def put_voice(request: Request):
+    v = str((await request.json()).get("voice_id", "")).strip()
+    if v not in await speech.list_voices():
+        return _err("unknown voice", 400)
+    db.kv_set(request.state.uid, "assistant_voice", v)
+    return {"voice_id": v}
+
+
+@router.post("/v2/tts/synthesize")
+async def synthesize(request: Request):
+    if not speech.configured():
+        return JSONResponse({"detail": "voice service not configured"}, status_code=503)
+    b = await request.json()
+    text = str(b.get("text", "")).strip()
+    if not text:
+        return _err("empty text")
+    voice = await speech.resolve_voice(request.state.uid, b.get("voice_id"))
+    gen = speech.mp3_stream(text[:2000], voice)
+    try:
+        first = await gen.__anext__()                         # fail with a clean 503 (the app falls back to the phone's voice)
+    except StopAsyncIteration:
+        return JSONResponse({"detail": "no audio"}, status_code=503)
+    except Exception as e:
+        log.warning("tts unavailable: %s", e)
+        return JSONResponse({"detail": "voice service unavailable"}, status_code=503, headers={"retry-after": "10"})
+
+    async def body():
+        yield first
+        async for chunk in gen:
+            yield chunk
+
+    return StreamingResponse(body(), media_type="audio/mpeg")

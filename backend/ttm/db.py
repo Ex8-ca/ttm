@@ -25,6 +25,9 @@ def conn():
             CREATE TABLE IF NOT EXISTS daily_summaries(
               id TEXT PRIMARY KEY, uid TEXT NOT NULL, date TEXT NOT NULL, json TEXT NOT NULL, UNIQUE(uid,date));
             CREATE TABLE IF NOT EXISTS kv(uid TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY(uid,k));
+            CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, uid TEXT NOT NULL, updated_at TEXT NOT NULL, json TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS chat_messages(id TEXT PRIMARY KEY, uid TEXT NOT NULL, session_id TEXT NOT NULL, created_at TEXT NOT NULL, json TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_chat_msg ON chat_messages(uid, session_id, created_at);
             CREATE TABLE IF NOT EXISTS seg_emb(uid TEXT NOT NULL, seg_id TEXT NOT NULL, emb BLOB NOT NULL, PRIMARY KEY(uid,seg_id));
             """
         )
@@ -135,4 +138,40 @@ def daily_get(uid, sid):
 def daily_list(uid, limit=30, offset=0):
     with _lock:
         rows = conn().execute("SELECT json FROM daily_summaries WHERE uid=? ORDER BY date DESC LIMIT ? OFFSET ?", (uid, limit, offset)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+# ---- chat ----
+def chat_session_put(uid, s):
+    with tx() as c:
+        c.execute("INSERT OR REPLACE INTO chat_sessions(id,uid,updated_at,json) VALUES(?,?,?,?)", (s["id"], uid, s["updated_at"], json.dumps(s)))
+
+
+def chat_session_get(uid, sid):
+    with _lock:
+        r = conn().execute("SELECT json FROM chat_sessions WHERE id=? AND uid=?", (sid, uid)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def chat_session_list(uid, limit=50, offset=0):
+    with _lock:
+        rows = conn().execute("SELECT json FROM chat_sessions WHERE uid=? ORDER BY updated_at DESC LIMIT ? OFFSET ?", (uid, limit, offset)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+def chat_session_delete(uid, sid):
+    with tx() as c:
+        c.execute("DELETE FROM chat_messages WHERE uid=? AND session_id=?", (uid, sid))
+        return c.execute("DELETE FROM chat_sessions WHERE uid=? AND id=?", (uid, sid)).rowcount > 0
+
+
+def chat_message_put(uid, sid, m):
+    with tx() as c:
+        c.execute("INSERT OR REPLACE INTO chat_messages(id,uid,session_id,created_at,json) VALUES(?,?,?,?,?)", (m["id"], uid, sid, m["created_at"], json.dumps(m)))
+
+
+def chat_messages(uid, sid, limit=100, offset=0, newest=False):
+    order = "DESC" if newest else "ASC"
+    with _lock:
+        rows = conn().execute(f"SELECT json FROM chat_messages WHERE uid=? AND session_id=? ORDER BY created_at {order} LIMIT ? OFFSET ?", (uid, sid, limit, offset)).fetchall()
     return [json.loads(r["json"]) for r in rows]
