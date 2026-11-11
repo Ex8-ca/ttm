@@ -1,3 +1,4 @@
+import 'package:omi/brand.dart';
 import 'package:flutter/material.dart';
 
 import 'package:omi/pages/apps/widgets/omi_web_page.dart';
@@ -12,6 +13,7 @@ Uri omiShopUrl(String source) => Uri.https('ttm.dpmob.com', '/', {'_ref': source
 /// `onboarding_not_ordered`, and is sent as `_ref` and on the `Omi Shop Opened` event. Completes
 /// when the reader closes the store.
 Future<void> openOmiShop(BuildContext context, {required String source}) async {
+  if (!Brand.hostedPages) return; // no hosted store in TTM
   PlatformManager.instance.analytics.getOmiDeviceClicked();
   PlatformManager.instance.analytics.track('Omi Shop Opened', properties: {'source': source});
   final title = context.l10n.getOmiDevice;

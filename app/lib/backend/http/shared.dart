@@ -1,3 +1,4 @@
+import 'package:omi/brand.dart';
 // The shared HTTP layer for backend API calls (OAuth exchange is separate): auth header with a
 // five-minute expiry buffer and forced refresh, the standard request headers,
 // and the raw call path with retry and clock-skew handling.
@@ -220,7 +221,7 @@ Future<Map<String, String>> buildHeaders({
 }) async {
   final effectiveAuthCheck = shouldHonorRequestedOmiAuth(
     requested: requireAuthCheck,
-    customBackendActive: Env.hasApiBaseUrlOverride,
+    customBackendActive: Env.hasApiBaseUrlOverride && !Brand.selfHosted,
     url: url,
   );
   final headers = <String, String>{
@@ -238,7 +239,7 @@ Future<Map<String, String>> buildHeaders({
   // Treat the override as a hard boundary for every header source, including
   // multipart/custom callers. Official Omi destinations remain explicitly
   // trusted while an override is active.
-  if (Env.hasApiBaseUrlOverride && (url == null || !shouldAttachOmiCredentials(url))) {
+  if (Env.hasApiBaseUrlOverride && !Brand.selfHosted && (url == null || !shouldAttachOmiCredentials(url))) {
     headers.removeWhere(
         (name, _) => name.toLowerCase() == 'authorization' || name.toLowerCase() == 'x-account-generation');
   }
@@ -287,7 +288,7 @@ bool _isRequiredAuthCheck(String url) {
   // A runtime override is a separate trust boundary. Never send the user's
   // Omi credential to it, even when it happens to share a path with the
   // configured API base URL.
-  if (Env.hasApiBaseUrlOverride) return false;
+  if (Env.hasApiBaseUrlOverride && !Brand.selfHosted) return false;
   final base = Env.apiBaseUrl;
   if (base != null && base.isNotEmpty) {
     final normalizedUrl = normalizeOmiApiUrlForHostMatch(url);

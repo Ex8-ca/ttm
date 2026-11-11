@@ -6,6 +6,8 @@ import 'package:omi/l10n/app_localizations.dart';
 /// `openSettingsDestination` (settings_destinations.dart) routes every value; its switch is
 /// exhaustive, so adding a destination without a route does not compile.
 enum SettingsDestination {
+  /// TTM server address (Docker / tailnet).
+  server,
   /// The Account page (`ProfilePage`, titled Account).
   profile,
   // The group pages the Settings sheet opens (settings_groups.dart).
@@ -201,9 +203,6 @@ final List<SettingsSearchEntry> settingsSearchEntries = [
   ),
 
   // Integrations (opens the Integrations page directly)
-  SettingsSearchEntry('integrations', (l) => l.integrations, SettingsDestination.integrations, _drawer),
-  SettingsSearchEntry('taskIntegrations', (l) => l.taskIntegrations, SettingsDestination.taskIntegrations,
-      'lib/pages/settings/integrations_page.dart'),
 
   // Data & Privacy group
   SettingsSearchEntry('dataProtection', (l) => l.dataProtection, SettingsDestination.dataPrivacy, _groups),
@@ -212,24 +211,10 @@ final List<SettingsSearchEntry> settingsSearchEntries = [
   SettingsSearchEntry('dataAndPrivacy', (l) => l.dataAndPrivacy, SettingsDestination.privacyGroup, _drawer),
 
   // Help & About group
-  SettingsSearchEntry(
-    'helpCenter',
-    (l) => l.helpCenter,
-    SettingsDestination.helpCenter,
-    _groups,
-    visible: _whenSupportLinks,
-  ),
   SettingsSearchEntry('whatsNew', (l) => l.whatsNew, SettingsDestination.whatsNew, _groups),
   SettingsSearchEntry('helpAndAbout', (l) => l.helpAndAbout, SettingsDestination.helpGroup, _drawer),
 
   // Feedback (on the sheet, where Intercom is supported)
-  SettingsSearchEntry(
-    'feedbackBug',
-    (l) => l.feedbackBug,
-    SettingsDestination.feedback,
-    _drawer,
-    visible: _whenSupportLinks,
-  ),
 
   // Memories and Goals (on the sheet)
   SettingsSearchEntry('memories', (l) => l.memories, SettingsDestination.memories, _drawer),
@@ -239,13 +224,6 @@ final List<SettingsSearchEntry> settingsSearchEntries = [
   SettingsSearchEntry('developerSettings', (l) => l.developerSettings, SettingsDestination.developer, _drawer),
 
   // Connect an Agent (opens the web developer home)
-  SettingsSearchEntry(
-    'connectAnAgent',
-    (l) => l.connectAnAgent,
-    SettingsDestination.connectAgent,
-    _drawer,
-    aliases: (l) => [l.mcp, l.mcpServer, l.developerApi, l.claudeCode],
-  ),
 
   // Notifications
   SettingsSearchEntry(
@@ -295,7 +273,6 @@ final List<SettingsSearchEntry> settingsSearchEntries = [
   SettingsSearchEntry('backgroundActivity', (l) => l.backgroundActivity, SettingsDestination.permissions, _permissions),
 
   // Developer settings
-  SettingsSearchEntry('creatorPayouts', (l) => l.creatorPayouts, SettingsDestination.creatorPayouts, _developer),
   SettingsSearchEntry('debugLogs', (l) => l.debugLogs, SettingsDestination.developer, _developer),
   SettingsSearchEntry(
     'developerApi',

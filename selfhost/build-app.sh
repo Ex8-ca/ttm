@@ -2,7 +2,7 @@
 # Build the forked Omi app (dev flavor) against OUR backend + Firebase Auth emulator.
 # Usage: build-app.sh [API_HOST] [API_PORT]   (default: tailnet IP, 8794)
 set -euo pipefail
-HOST="${1:-100.117.6.105}"; PORT="${2:-8794}"
+HOST="${1:-ai5080.taila6e2e.ts.net}"; PORT="${2:-8794}"
 export JAVA_HOME="${JAVA_HOME:-/home/marc/nvme-data/dev/jdk-21}" ANDROID_HOME="${ANDROID_HOME:-/home/marc/Android/Sdk}"
 export PATH=/home/marc/.local/bin:$PATH
 cd "$(dirname "$(readlink -f "$0")")/../app"

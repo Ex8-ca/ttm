@@ -1,4 +1,5 @@
 import 'package:omi/brand.dart';
+import 'package:omi/env/env.dart';
 import 'package:flutter/material.dart';
 
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -186,6 +187,13 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
               title: l10n.device,
             ),
             _row(
+              SettingsDestination.server,
+              key: 'settings_row_server',
+              icon: FontAwesomeIcons.server,
+              title: 'Server',
+              value: Brand.describeServer(Env.apiBaseUrl).host,
+            ),
+            _row(
               SettingsDestination.recordingGroup,
               key: 'settings_group_recording',
               icon: FontAwesomeIcons.microphone,
@@ -203,19 +211,21 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
               icon: FontAwesomeIcons.solidBell,
               title: l10n.notificationsAndDisplay,
             ),
-            _row(
-              SettingsDestination.integrations,
-              key: 'settings_group_integrations',
-              icon: FontAwesomeIcons.networkWired,
-              title: l10n.integrations,
-              tag: SettingsTag(l10n.beta, OmiColors.warning),
-            ),
-            _row(
-              SettingsDestination.connectAgent,
-              key: 'settings_row_connect_agent',
-              icon: FontAwesomeIcons.terminal,
-              title: l10n.connectAnAgent,
-            ),
+            if (Brand.hostedPages) ...[
+              _row(
+                SettingsDestination.integrations,
+                key: 'settings_group_integrations',
+                icon: FontAwesomeIcons.networkWired,
+                title: l10n.integrations,
+                tag: SettingsTag(l10n.beta, OmiColors.warning),
+              ),
+              _row(
+                SettingsDestination.connectAgent,
+                key: 'settings_row_connect_agent',
+                icon: FontAwesomeIcons.terminal,
+                title: l10n.connectAnAgent,
+              ),
+            ],
             _row(
               SettingsDestination.privacyGroup,
               key: 'settings_group_privacy',
@@ -251,7 +261,7 @@ class _SettingsDrawerState extends State<SettingsDrawer> {
               icon: FontAwesomeIcons.circleQuestion,
               title: l10n.helpAndAbout,
             ),
-            if (PlatformService.isIntercomSupported)
+            if (Brand.hostedPages && PlatformService.isIntercomSupported)
               _row(
                 SettingsDestination.feedback,
                 key: 'settings_row_feedback',

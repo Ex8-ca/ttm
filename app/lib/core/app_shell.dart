@@ -1,3 +1,4 @@
+import 'package:omi/brand.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -144,7 +145,7 @@ class _AppShellState extends State<AppShell> {
         }
       }
     } else if (uri.pathSegments.first == 'wrapped') {
-      if (mounted) {
+      if (mounted && Brand.hostedPages) {
         PlatformManager.instance.analytics.track('Wrapped Opened From DeepLink');
         routeToPage(context, const Wrapped2025Page());
       }

@@ -423,7 +423,7 @@ class _ImportHistoryPageState extends State<ImportHistoryPage> {
       children: [
         _buildImportSourceCard(
           name: 'Limitless',
-          logoPath: 'assets/competitor-logos/limitless-logo.jpg',
+          icon: Icons.upload_file_outlined,
           description: context.l10n.selectZipFileToImport,
           isAvailable: true,
           onTap: _isUploading ? null : _startLimitlessImport,
@@ -506,11 +506,11 @@ class _ImportHistoryPageState extends State<ImportHistoryPage> {
               ClipRRect(
                 borderRadius: const BorderRadius.all(Radius.circular(6)),
                 child: importJobSourceIcon(job.source) == null
-                    ? Image.asset(
-                        'assets/competitor-logos/limitless-logo.jpg',
+                    ? Container(
                         width: 26,
                         height: 26,
-                        fit: BoxFit.cover,
+                        color: OmiColors.surface2,
+                        child: Icon(Icons.upload_file_outlined, size: 16, color: OmiColors.textSecondary),
                       )
                     : Container(
                         width: 26,

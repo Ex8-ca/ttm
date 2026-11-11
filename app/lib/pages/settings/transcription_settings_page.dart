@@ -1,4 +1,5 @@
 import 'package:omi/brand.dart';
+import 'package:omi/env/env.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:omi/services/sockets/on_device_apple_provider.dart';
 import 'package:omi/services/sockets/local_stt_failure.dart';
@@ -883,7 +884,9 @@ class _TranscriptionSettingsPageState extends State<TranscriptionSettingsPage> {
 
     Widget? description;
     if (mode == TranscriptionMode.omi) {
-      description = TranscriptionHelpText(Brand.serverModeHelp);
+      final srv = Brand.describeServer(Env.apiBaseUrl);
+      description = TranscriptionHelpText(
+          'Audio goes to ${srv.host} (${srv.kind}), where your TTM server transcribes it with the models you set up there. Change it in Settings → Server.');
     } else if (mode == TranscriptionMode.onDevice) {
       description = TranscriptionHelpText(l10n.audioProcessedLocally);
     } else if (mode == TranscriptionMode.omiParakeet) {

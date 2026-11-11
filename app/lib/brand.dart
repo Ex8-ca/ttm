@@ -24,6 +24,36 @@ abstract class Brand {
   /// Hosted subscription plans / paywalls / referrals are NOT part of TTM (self-hosted, one-time license).
   static const bool hostedPlans = false;
 
+  /// Omi-cloud pages (app marketplace, cloud integrations, hosted MCP agent, shop, wrapped, support chat). Off in TTM.
+  static const bool hostedPages = false;
+
+  /// TTM talks to a server the USER runs (Docker on LAN/tailnet or a domain). The configured server is first-party:
+  /// it receives the login credential, and the address is changeable at runtime in release builds.
+  static const bool selfHosted = true;
+
+  /// Human description of a server address for the UI. kind: tailnet | local network | this phone | public server.
+  static ({String host, String kind}) describeServer(String? url) {
+    final u = Uri.tryParse((url ?? '').trim());
+    final host = (u == null || u.host.isEmpty) ? 'not set' : u.host;
+    final h = host.toLowerCase();
+    final o = h.split('.').map(int.tryParse).toList();
+    final isIp4 = o.length == 4 && o.every((x) => x != null && x >= 0 && x <= 255);
+    String kind;
+    if (host == 'not set') {
+      kind = 'no server configured';
+    } else if (h.endsWith('.ts.net') || (isIp4 && o[0] == 100 && o[1]! >= 64 && o[1]! <= 127)) {
+      kind = 'your tailnet';
+    } else if (h == 'localhost' || (isIp4 && o[0] == 127)) {
+      kind = 'this phone';
+    } else if (h.endsWith('.local') || h.endsWith('.lan') || h.endsWith('.home.arpa') || !h.contains('.') ||
+        (isIp4 && (o[0] == 10 || (o[0] == 172 && o[1]! >= 16 && o[1]! <= 31) || (o[0] == 192 && o[1] == 168)))) {
+      kind = 'your local network';
+    } else {
+      kind = 'a public server';
+    }
+    return (host: host, kind: kind);
+  }
+
   static const String serverModeLabel = 'My server (Docker / tailnet)';
   static const String serverModeHelp =
       'Audio goes to your TTM server (Docker on your network or tailnet), which transcribes it with the models you configured there.';

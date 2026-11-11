@@ -1,3 +1,4 @@
+import 'package:omi/brand.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:omi/env/env.dart';
@@ -24,7 +25,7 @@ final class BackendUrlOverride {
     return BackendUrlOverride._(uri.replace(path: normalizedPath).toString());
   }
 
-  static bool restore(String persistedUrl, {bool runtimeAllowed = !kReleaseMode}) {
+  static bool restore(String persistedUrl, {bool runtimeAllowed = !kReleaseMode || Brand.selfHosted}) {
     if (!runtimeAllowed) {
       Env.clearApiBaseUrlOverride();
       return false;
@@ -46,6 +47,11 @@ final class BackendUrlOverride {
   static bool _isPrivateHost(String host) {
     final normalized = host.toLowerCase();
     if (normalized == 'localhost' || normalized == 'host.docker.internal' || normalized == '::1') return true;
+    // Tailscale MagicDNS names and LAN names: traffic stays on a private (WireGuard / LAN) network.
+    if (normalized.endsWith('.ts.net') || normalized.endsWith('.local') || normalized.endsWith('.lan') ||
+        normalized.endsWith('.home.arpa') || !normalized.contains('.')) {
+      return true;
+    }
 
     final octets = normalized.split('.').map(int.tryParse).toList();
     if (octets.length != 4 || octets.any((octet) => octet == null || octet < 0 || octet > 255)) return false;
