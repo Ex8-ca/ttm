@@ -1,0 +1,1911 @@
+[
+ {
+  "method": "DELETE",
+  "path": "/v1/apps/{p}/subscription",
+  "regex": "^/v1/apps/[^/]+/subscription/?$",
+  "class": "GeneratedAppSubscriptionCancelResponse",
+  "list": false,
+  "sample": {
+   "message": "",
+   "status": ""
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/v1/goals/{p}",
+  "regex": "^/v1/goals/[^/]+/?$",
+  "class": "GeneratedGoalDeleteResponse",
+  "list": false,
+  "sample": {
+   "deleted_id": "",
+   "success": false
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/v1/import/limitless/conversations",
+  "regex": "^/v1/import/limitless/conversations/?$",
+  "class": "GeneratedDeleteLimitlessConversationsResponse",
+  "list": false,
+  "sample": {
+   "deleted_count": 0,
+   "message": ""
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/v1/payments/subscription",
+  "regex": "^/v1/payments/subscription/?$",
+  "class": "GeneratedPaymentStatusMessageResponse",
+  "list": false,
+  "sample": {
+   "message": "",
+   "status": ""
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/v1/users/daily-summaries/{p}",
+  "regex": "^/v1/users/daily\\-summaries/[^/]+/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/v1/users/delete-account",
+  "regex": "^/v1/users/delete\\-account/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/v1/users/preferences/app",
+  "regex": "^/v1/users/preferences/app/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "DELETE",
+  "path": "/v1/users/store-recording-permission",
+  "regex": "^/v1/users/store\\-recording\\-permission/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/memory/search",
+  "regex": "^/memory/search/?$",
+  "class": "GeneratedProductMemorySearchResponse",
+  "list": false,
+  "sample": {
+   "archive_default_visible": false,
+   "global_read_gate": {
+    "read_decision": "",
+    "reason": "",
+    "source_path": ""
+   },
+   "items": [],
+   "limit": 0,
+   "offset": 0,
+   "policy": {
+    "app_has_default_memory_grant": false,
+    "archive_capability": false,
+    "consumer": "",
+    "raw_provenance_capability": false
+   },
+   "query": "",
+   "returned_count": 0,
+   "rollout": {
+    "app_context": {},
+    "archive_capability": false,
+    "archive_capability_granted": false,
+    "archive_capability_required": false,
+    "archive_default_visible": false,
+    "capabilities": {
+     "legacy_only": false,
+     "legacy_reads_authoritative": false,
+     "memory_reads_enabled": false,
+     "memory_writes_enabled": false,
+     "shadow_artifacts_enabled": false
+    },
+    "consumer": "",
+    "default_memory_grant": false,
+    "enabled": false,
+    "explicit_archive_request": false,
+    "legacy_reads_authoritative": false,
+    "memory_reads_enabled": false,
+    "mode": "",
+    "read_decision": "",
+    "reason": "",
+    "surface": ""
+   },
+   "total_count": 0,
+   "uid": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/action-items/pending-sync",
+  "regex": "^/v1/action\\-items/pending\\-sync/?$",
+  "class": "GeneratedPendingSyncResponse",
+  "list": false,
+  "sample": {
+   "pending_export": [],
+   "synced_items": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/action-items/search",
+  "regex": "^/v1/action\\-items/search/?$",
+  "class": "GeneratedActionItemsSearchResponse",
+  "list": false,
+  "sample": {
+   "action_items": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/action-items/shared/{p}",
+  "regex": "^/v1/action\\-items/shared/[^/]+/?$",
+  "class": "GeneratedSharedActionItemsResponse",
+  "list": false,
+  "sample": {
+   "count": 0,
+   "sender_name": "",
+   "tasks": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/app-capabilities",
+  "regex": "^/v1/app\\-capabilities/?$",
+  "class": "GeneratedAppCapabilityResponse",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/app-categories",
+  "regex": "^/v1/app\\-categories/?$",
+  "class": "GeneratedAppSelectOption",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/app/generate-prompts",
+  "regex": "^/v1/app/generate\\-prompts/?$",
+  "class": "GeneratedAppPromptsGenerationResponse",
+  "list": false,
+  "sample": {
+   "prompts": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/app/plans",
+  "regex": "^/v1/app/plans/?$",
+  "class": "GeneratedAppSelectOption",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/app/thumbnails",
+  "regex": "^/v1/app/thumbnails/?$",
+  "class": "GeneratedAppThumbnailUploadResponse",
+  "list": false,
+  "sample": {
+   "thumbnail_id": "",
+   "thumbnail_url": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/apps",
+  "regex": "^/v1/apps/?$",
+  "class": "GeneratedAppCreateResponse",
+  "list": false,
+  "sample": {
+   "app_id": "",
+   "status": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/apps/enabled",
+  "regex": "^/v1/apps/enabled/?$",
+  "class": "GeneratedEnabledAppsResponse",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/apps/popular",
+  "regex": "^/v1/apps/popular/?$",
+  "class": "GeneratedAppBaseModel",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/apps/{p}",
+  "regex": "^/v1/apps/[^/]+/?$",
+  "class": "GeneratedApp",
+  "list": false,
+  "sample": {
+   "author": "",
+   "capabilities": [],
+   "category": "",
+   "description": "",
+   "id": "",
+   "image": "",
+   "name": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/apps/{p}/keys",
+  "regex": "^/v1/apps/[^/]+/keys/?$",
+  "class": "GeneratedAppApiKeyResponse",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/apps/{p}/subscription",
+  "regex": "^/v1/apps/[^/]+/subscription/?$",
+  "class": "GeneratedAppSubscriptionResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/attention-items",
+  "regex": "^/v1/attention\\-items/?$",
+  "class": "GeneratedAttentionItemsPage",
+  "list": false,
+  "sample": {
+   "enabled": false,
+   "items": [],
+   "unseen_count": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/conversations/{p}/entities",
+  "regex": "^/v1/conversations/[^/]+/entities/?$",
+  "class": "GeneratedEntitiesResponse",
+  "list": false,
+  "sample": {
+   "entities": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/conversations/{p}/suggested-apps",
+  "regex": "^/v1/conversations/[^/]+/suggested\\-apps/?$",
+  "class": "GeneratedConversationSuggestedAppsResponse",
+  "list": false,
+  "sample": {
+   "conversation_id": "",
+   "suggested_apps": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/dream/runs",
+  "regex": "^/v1/dream/runs/?$",
+  "class": "GeneratedDreamRunsResponse",
+  "list": false,
+  "sample": {
+   "manual_runs_limit": 0,
+   "manual_runs_today": 0,
+   "mode": "",
+   "passes_limit": 0,
+   "passes_today": 0,
+   "queued_changes": 0,
+   "runs": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/entities",
+  "regex": "^/v1/entities/?$",
+  "class": "GeneratedEntitiesResponse",
+  "list": false,
+  "sample": {
+   "entities": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/entities/{p}/page",
+  "regex": "^/v1/entities/[^/]+/page/?$",
+  "class": "GeneratedEntityPage",
+  "list": false,
+  "sample": {
+   "entity_id": "",
+   "name": "",
+   "type": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/episodes/{p}",
+  "regex": "^/v1/episodes/[^/]+/?$",
+  "class": "GeneratedEpisode",
+  "list": false,
+  "sample": {
+   "id": "",
+   "last_activity_at": "2026-01-01T00:00:00+00:00",
+   "started_at": "2026-01-01T00:00:00+00:00",
+   "status": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/fair-use/status",
+  "regex": "^/v1/fair\\-use/status/?$",
+  "class": "GeneratedFairUseStatusResponse",
+  "list": false,
+  "sample": {
+   "case_ref": "",
+   "dg_budget": {
+    "daily_limit_ms": 0,
+    "exhausted": false,
+    "remaining_ms": 0,
+    "used_ms": 0
+   },
+   "limits": {
+    "daily_hours": 0.0,
+    "three_day_hours": 0.0,
+    "weekly_hours": 0.0
+   },
+   "message": "",
+   "speech_hours_3day": 0.0,
+   "speech_hours_today": 0.0,
+   "speech_hours_weekly": 0.0,
+   "stage": "",
+   "usage_pct": {
+    "daily": 0.0,
+    "three_day": 0.0,
+    "weekly": 0.0
+   }
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/flags",
+  "regex": "^/v1/flags/?$",
+  "class": "GeneratedClientFlagsResponse",
+  "list": false,
+  "sample": {
+   "flags": [],
+   "version": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/folders",
+  "regex": "^/v1/folders/?$",
+  "class": "GeneratedFolder",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/goals",
+  "regex": "^/v1/goals/?$",
+  "class": "GeneratedGoalResponse",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "current_value": 0.0,
+   "desired_outcome": "",
+   "goal_id": "",
+   "goal_type": "",
+   "id": "",
+   "is_active": false,
+   "max_value": 0.0,
+   "min_value": 0.0,
+   "source": "",
+   "status": "",
+   "target_value": 0.0,
+   "title": "",
+   "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/goals/advice",
+  "regex": "^/v1/goals/advice/?$",
+  "class": "GeneratedAdviceResponse",
+  "list": false,
+  "sample": {
+   "advice": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/goals/all",
+  "regex": "^/v1/goals/all/?$",
+  "class": "GeneratedGoalResponse",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/goals/suggest",
+  "regex": "^/v1/goals/suggest/?$",
+  "class": "GeneratedGoalSuggestionResponse",
+  "list": false,
+  "sample": {
+   "reasoning": "",
+   "suggested_target": 0.0,
+   "suggested_title": "",
+   "suggested_type": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/import/limitless",
+  "regex": "^/v1/import/limitless/?$",
+  "class": "GeneratedImportJobResponse",
+  "list": false,
+  "sample": {
+   "job_id": "",
+   "status": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/integrations/{p}",
+  "regex": "^/v1/integrations/[^/]+/?$",
+  "class": "GeneratedIntegrationResponse",
+  "list": false,
+  "sample": {
+   "app_key": "",
+   "connected": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/integrations/{p}/oauth-url",
+  "regex": "^/v1/integrations/[^/]+/oauth\\-url/?$",
+  "class": "GeneratedOAuthUrlResponse",
+  "list": false,
+  "sample": {
+   "auth_url": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/messaging/links",
+  "regex": "^/v1/messaging/links/?$",
+  "class": "GeneratedChannelLinksResponse",
+  "list": false,
+  "sample": {
+   "links": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/payment-methods/status",
+  "regex": "^/v1/payment\\-methods/status/?$",
+  "class": "GeneratedPaymentMethodStatusResponse",
+  "list": false,
+  "sample": {
+   "paypal": "",
+   "stripe": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/payments/available-plans",
+  "regex": "^/v1/payments/available\\-plans/?$",
+  "class": "GeneratedAvailablePlansResponse",
+  "list": false,
+  "sample": {
+   "plans": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/payments/retention-offer",
+  "regex": "^/v1/payments/retention\\-offer/?$",
+  "class": "GeneratedRetentionOfferResponse",
+  "list": false,
+  "sample": {
+   "duration_months": 0,
+   "eligible": false,
+   "percent_off": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/paypal/payment-details",
+  "regex": "^/v1/paypal/payment\\-details/?$",
+  "class": "GeneratedPayPalPaymentDetailsResponse",
+  "list": false,
+  "sample": {
+   "email": "",
+   "paypalme_url": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/pending-work",
+  "regex": "^/v1/pending\\-work/?$",
+  "class": "GeneratedPendingWorkSnapshot",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/phone/numbers",
+  "regex": "^/v1/phone/numbers/?$",
+  "class": "GeneratedPhoneNumbersResponse",
+  "list": false,
+  "sample": {
+   "numbers": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/search/overview",
+  "regex": "^/v1/search/overview/?$",
+  "class": "GeneratedSearchOverviewResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/speaker-tag-prompts",
+  "regex": "^/v1/speaker\\-tag\\-prompts/?$",
+  "class": "GeneratedSpeakerTagPromptsResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/speaker-tag-prompts/clip",
+  "regex": "^/v1/speaker\\-tag\\-prompts/clip/?$",
+  "class": "GeneratedSpeakerTagPromptClip",
+  "list": false,
+  "sample": {
+   "audio_base64": "",
+   "duration_seconds": 0.0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/speaker-tag-prompts/ignored-voices",
+  "regex": "^/v1/speaker\\-tag\\-prompts/ignored\\-voices/?$",
+  "class": "GeneratedIgnoredVoicesResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/stripe/onboarded",
+  "regex": "^/v1/stripe/onboarded/?$",
+  "class": "GeneratedStripeOnboardingStatusResponse",
+  "list": false,
+  "sample": {
+   "onboarding_complete": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/stripe/supported-countries",
+  "regex": "^/v1/stripe/supported\\-countries/?$",
+  "class": "GeneratedStripeSupportedCountryResponse",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v1/sync/audio/{p}/urls",
+  "regex": "^/v1/sync/audio/[^/]+/urls/?$",
+  "class": "GeneratedAudioUrlsResponse",
+  "list": false,
+  "sample": {
+   "audio_files": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/task-integrations",
+  "regex": "^/v1/task\\-integrations/?$",
+  "class": "GeneratedTaskIntegrationsResponse",
+  "list": false,
+  "sample": {
+   "default_app": "",
+   "integrations": {}
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/task-integrations/asana/projects/{p}",
+  "regex": "^/v1/task\\-integrations/asana/projects/[^/]+/?$",
+  "class": "GeneratedAsanaProjectsResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/task-integrations/asana/workspaces",
+  "regex": "^/v1/task\\-integrations/asana/workspaces/?$",
+  "class": "GeneratedAsanaWorkspacesResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/task-integrations/clickup/lists/{p}",
+  "regex": "^/v1/task\\-integrations/clickup/lists/[^/]+/?$",
+  "class": "GeneratedClickUpListsResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/task-integrations/clickup/spaces/{p}",
+  "regex": "^/v1/task\\-integrations/clickup/spaces/[^/]+/?$",
+  "class": "GeneratedClickUpSpacesResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/task-integrations/clickup/teams",
+  "regex": "^/v1/task\\-integrations/clickup/teams/?$",
+  "class": "GeneratedClickUpTeamsResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/task-integrations/{p}/oauth-url",
+  "regex": "^/v1/task\\-integrations/[^/]+/oauth\\-url/?$",
+  "class": "GeneratedOAuthUrlResponse",
+  "list": false,
+  "sample": {
+   "auth_url": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/tts/voices",
+  "regex": "^/v1/tts/voices/?$",
+  "class": "GeneratedTtsVoiceCatalog",
+  "list": false,
+  "sample": {
+   "default_voice_id": "",
+   "voices": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/analytics/memory_summary",
+  "regex": "^/v1/users/analytics/memory_summary/?$",
+  "class": "GeneratedMemorySummaryRatingResponse",
+  "list": false,
+  "sample": {
+   "has_rating": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/available-languages",
+  "regex": "^/v1/users/available\\-languages/?$",
+  "class": "GeneratedAvailableLanguagesResponse",
+  "list": false,
+  "sample": {
+   "languages": []
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/daily-summaries",
+  "regex": "^/v1/users/daily\\-summaries/?$",
+  "class": "GeneratedDailySummariesResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/daily-summaries/search",
+  "regex": "^/v1/users/daily\\-summaries/search/?$",
+  "class": "GeneratedDailySummariesResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/daily-summaries/{p}",
+  "regex": "^/v1/users/daily\\-summaries/[^/]+/?$",
+  "class": "GeneratedDailySummaryResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/daily-summary-settings",
+  "regex": "^/v1/users/daily\\-summary\\-settings/?$",
+  "class": "GeneratedDailySummarySettingsResponse",
+  "list": false,
+  "sample": {
+   "enabled": false,
+   "hour": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/developer/webhook/{p}",
+  "regex": "^/v1/users/developer/webhook/[^/]+/?$",
+  "class": "GeneratedUserWebhookUrlResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/developer/webhooks/status",
+  "regex": "^/v1/users/developer/webhooks/status/?$",
+  "class": "GeneratedUserWebhooksStatusResponse",
+  "list": false,
+  "sample": {
+   "audio_bytes": false,
+   "day_summary": false,
+   "memory_created": false,
+   "realtime_transcript": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/language",
+  "regex": "^/v1/users/language/?$",
+  "class": "GeneratedUserLanguageResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/me/referral",
+  "regex": "^/v1/users/me/referral/?$",
+  "class": "GeneratedReferralLinkResponse",
+  "list": false,
+  "sample": {
+   "referral_url": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/me/subscription",
+  "regex": "^/v1/users/me/subscription/?$",
+  "class": "GeneratedUserSubscriptionResponse",
+  "list": false,
+  "sample": {
+   "insights_gained_limit": 0,
+   "insights_gained_used": 0,
+   "subscription": {},
+   "transcription_seconds_limit": 0,
+   "transcription_seconds_used": 0,
+   "words_transcribed_limit": 0,
+   "words_transcribed_used": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/mentor-notification-settings",
+  "regex": "^/v1/users/mentor\\-notification\\-settings/?$",
+  "class": "GeneratedMentorNotificationSettingsResponse",
+  "list": false,
+  "sample": {
+   "frequency": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/migration/requests",
+  "regex": "^/v1/users/migration/requests/?$",
+  "class": "GeneratedMigrationRequestsResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/onboarding",
+  "regex": "^/v1/users/onboarding/?$",
+  "class": "GeneratedOnboardingStateResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/people/{p}/voice-matches",
+  "regex": "^/v1/users/people/[^/]+/voice\\-matches/?$",
+  "class": "GeneratedVoiceMatchesResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/private-cloud-sync",
+  "regex": "^/v1/users/private\\-cloud\\-sync/?$",
+  "class": "GeneratedPrivateCloudSyncResponse",
+  "list": false,
+  "sample": {
+   "private_cloud_sync_enabled": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/profile",
+  "regex": "^/v1/users/profile/?$",
+  "class": "GeneratedUserProfileResponse",
+  "list": false,
+  "sample": {
+   "uid": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/store-recording-permission",
+  "regex": "^/v1/users/store\\-recording\\-permission/?$",
+  "class": "GeneratedStoreRecordingPermissionResponse",
+  "list": false,
+  "sample": {
+   "store_recording_permission": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/training-data-opt-in",
+  "regex": "^/v1/users/training\\-data\\-opt\\-in/?$",
+  "class": "GeneratedTrainingDataOptInResponse",
+  "list": false,
+  "sample": {
+   "opted_in": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/transcription-preferences",
+  "regex": "^/v1/users/transcription\\-preferences/?$",
+  "class": "GeneratedTranscriptionPreferencesResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/voice",
+  "regex": "^/v1/users/voice/?$",
+  "class": "GeneratedAssistantVoicePreference",
+  "list": false,
+  "sample": {
+   "voice_id": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/users/voice-profile-settings",
+  "regex": "^/v1/users/voice\\-profile\\-settings/?$",
+  "class": "GeneratedVoiceProfileSettings",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v2/apps/search",
+  "regex": "^/v2/apps/search/?$",
+  "class": "GeneratedAppSearchResponse",
+  "list": false,
+  "sample": {
+   "filters": {
+    "sort": ""
+   },
+   "pagination": {
+    "count": 0,
+    "hasNext": false,
+    "hasPrevious": false,
+    "limit": 0,
+    "offset": 0,
+    "total": 0
+   }
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v2/firmware/stable",
+  "regex": "^/v2/firmware/stable/?$",
+  "class": "GeneratedFirmwareVersionResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "GET",
+  "path": "/v2/review/items",
+  "regex": "^/v2/review/items/?$",
+  "class": "GeneratedReviewItemsResponseV2",
+  "list": false,
+  "sample": {
+   "items": [],
+   "remaining_today": 0
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v2/voice-message/transcribe",
+  "regex": "^/v2/voice\\-message/transcribe/?$",
+  "class": "GeneratedVoiceMessageTranscriptionResponse",
+  "list": false,
+  "sample": {
+   "transcript": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v3/speech-profile",
+  "regex": "^/v3/speech\\-profile/?$",
+  "class": "GeneratedHasSpeechProfileResponse",
+  "list": false,
+  "sample": {
+   "has_profile": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v3/speech-profile/expand",
+  "regex": "^/v3/speech\\-profile/expand/?$",
+  "class": "GeneratedExpandedSpeechProfileSamplesResponse",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "GET",
+  "path": "/v3/speech-profile/stt-availability",
+  "regex": "^/v3/speech\\-profile/stt\\-availability/?$",
+  "class": "GeneratedSttAvailabilityResponse",
+  "list": false,
+  "sample": {
+   "available": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v3/upload-audio",
+  "regex": "^/v3/upload\\-audio/?$",
+  "class": "GeneratedSpeechProfileUploadResponse",
+  "list": false,
+  "sample": {
+   "url": ""
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v4/speech-profile",
+  "regex": "^/v4/speech\\-profile/?$",
+  "class": "GeneratedSpeechProfileResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/action-items/batch",
+  "regex": "^/v1/action\\-items/batch/?$",
+  "class": "GeneratedBatchMutationResponse",
+  "list": false,
+  "sample": {
+   "status": "",
+   "updated_count": 0
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/action-items/sync-batch",
+  "regex": "^/v1/action\\-items/sync\\-batch/?$",
+  "class": "GeneratedBatchMutationResponse",
+  "list": false,
+  "sample": {
+   "status": "",
+   "updated_count": 0
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/action-items/{p}",
+  "regex": "^/v1/action\\-items/[^/]+/?$",
+  "class": "GeneratedActionItemResponse",
+  "list": false,
+  "sample": {
+   "completed": false,
+   "description": "",
+   "id": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/apps/{p}",
+  "regex": "^/v1/apps/[^/]+/?$",
+  "class": "GeneratedErrorResponse",
+  "list": false,
+  "sample": {
+   "detail": {}
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/conversations/{p}/summary",
+  "regex": "^/v1/conversations/[^/]+/summary/?$",
+  "class": "GeneratedTranscriptSegment",
+  "list": false,
+  "sample": {
+   "end": 0.0,
+   "is_user": false,
+   "start": 0.0,
+   "text": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/folders/{p}",
+  "regex": "^/v1/folders/[^/]+/?$",
+  "class": "GeneratedFolder",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "id": "",
+   "name": "",
+   "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/goals/{p}",
+  "regex": "^/v1/goals/[^/]+/?$",
+  "class": "GeneratedGoalResponse",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "current_value": 0.0,
+   "desired_outcome": "",
+   "goal_id": "",
+   "goal_type": "",
+   "id": "",
+   "is_active": false,
+   "max_value": 0.0,
+   "min_value": 0.0,
+   "source": "",
+   "status": "",
+   "target_value": 0.0,
+   "title": "",
+   "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/goals/{p}/progress",
+  "regex": "^/v1/goals/[^/]+/progress/?$",
+  "class": "GeneratedGoalResponse",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "current_value": 0.0,
+   "desired_outcome": "",
+   "goal_id": "",
+   "goal_type": "",
+   "id": "",
+   "is_active": false,
+   "max_value": 0.0,
+   "min_value": 0.0,
+   "source": "",
+   "status": "",
+   "target_value": 0.0,
+   "title": "",
+   "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/daily-summaries/{p}/visibility",
+  "regex": "^/v1/users/daily\\-summaries/[^/]+/visibility/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/daily-summary-settings",
+  "regex": "^/v1/users/daily\\-summary\\-settings/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/geolocation",
+  "regex": "^/v1/users/geolocation/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/language",
+  "regex": "^/v1/users/language/?$",
+  "class": "GeneratedUserLanguageUpdateResponse",
+  "list": false,
+  "sample": {
+   "single_language_mode": false,
+   "status": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/mentor-notification-settings",
+  "regex": "^/v1/users/mentor\\-notification\\-settings/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/onboarding",
+  "regex": "^/v1/users/onboarding/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/transcription-preferences",
+  "regex": "^/v1/users/transcription\\-preferences/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/voice",
+  "regex": "^/v1/users/voice/?$",
+  "class": "GeneratedAssistantVoicePreference",
+  "list": false,
+  "sample": {
+   "voice_id": ""
+  }
+ },
+ {
+  "method": "PATCH",
+  "path": "/v1/users/voice-profile-settings",
+  "regex": "^/v1/users/voice\\-profile\\-settings/?$",
+  "class": "GeneratedVoiceProfileSettings",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "POST",
+  "path": "/v1/action-items",
+  "regex": "^/v1/action\\-items/?$",
+  "class": "GeneratedActionItemResponse",
+  "list": false,
+  "sample": {
+   "completed": false,
+   "description": "",
+   "id": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/action-items/accept",
+  "regex": "^/v1/action\\-items/accept/?$",
+  "class": "GeneratedAcceptSharedActionItemsResponse",
+  "list": false,
+  "sample": {
+   "count": 0,
+   "created": []
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/action-items/batch-delete",
+  "regex": "^/v1/action\\-items/batch\\-delete/?$",
+  "class": "GeneratedBatchDeleteActionItemsResponse",
+  "list": false,
+  "sample": {
+   "deleted_count": 0,
+   "deleted_ids": [],
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/action-items/share",
+  "regex": "^/v1/action\\-items/share/?$",
+  "class": "GeneratedShareActionItemsResponse",
+  "list": false,
+  "sample": {
+   "token": "",
+   "url": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/app/generate",
+  "regex": "^/v1/app/generate/?$",
+  "class": "GeneratedAppGenerationResponse",
+  "list": false,
+  "sample": {
+   "app": {
+    "capabilities": [],
+    "category": "",
+    "description": "",
+    "name": ""
+   },
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/app/generate-description",
+  "regex": "^/v1/app/generate\\-description/?$",
+  "class": "GeneratedAppDescriptionGenerationResponse",
+  "list": false,
+  "sample": {
+   "description": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/app/generate-description-emoji",
+  "regex": "^/v1/app/generate\\-description\\-emoji/?$",
+  "class": "GeneratedAppDescriptionEmojiGenerationResponse",
+  "list": false,
+  "sample": {
+   "description": "",
+   "emoji": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/app/generate-icon",
+  "regex": "^/v1/app/generate\\-icon/?$",
+  "class": "GeneratedAppIconGenerationResponse",
+  "list": false,
+  "sample": {
+   "icon_base64": "",
+   "mime_type": "",
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/apps/disable",
+  "regex": "^/v1/apps/disable/?$",
+  "class": "GeneratedAppMutationResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/apps/enable",
+  "regex": "^/v1/apps/enable/?$",
+  "class": "GeneratedErrorResponse",
+  "list": false,
+  "sample": {
+   "detail": {}
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/apps/mcp",
+  "regex": "^/v1/apps/mcp/?$",
+  "class": "GeneratedMcpAddServerResponse",
+  "list": false,
+  "sample": {
+   "app_id": "",
+   "requires_oauth": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/apps/migrate-owner",
+  "regex": "^/v1/apps/migrate\\-owner/?$",
+  "class": "GeneratedAppMigrationResponse",
+  "list": false,
+  "sample": {
+   "message": "",
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/apps/review",
+  "regex": "^/v1/apps/review/?$",
+  "class": "GeneratedAppMutationResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/apps/{p}/keys",
+  "regex": "^/v1/apps/[^/]+/keys/?$",
+  "class": "GeneratedAppApiKeyResponse",
+  "list": false,
+  "sample": {
+   "id": "",
+   "label": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/apps/{p}/mcp/authorize",
+  "regex": "^/v1/apps/[^/]+/mcp/authorize/?$",
+  "class": "GeneratedMcpAuthorizeResponse",
+  "list": false,
+  "sample": {
+   "auth_url": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/attention-items/retry-all",
+  "regex": "^/v1/attention\\-items/retry\\-all/?$",
+  "class": "GeneratedAttentionRetryAllResponse",
+  "list": false,
+  "sample": {
+   "operations": []
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/attention-items/{p}/retry",
+  "regex": "^/v1/attention\\-items/[^/]+/retry/?$",
+  "class": "GeneratedAttentionRetryResponse",
+  "list": false,
+  "sample": {
+   "operation_id": "",
+   "state": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/conversations/merge",
+  "regex": "^/v1/conversations/merge/?$",
+  "class": "GeneratedMergeConversationsResponse",
+  "list": false,
+  "sample": {
+   "conversation_ids": []
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/conversations/search",
+  "regex": "^/v1/conversations/search/?$",
+  "class": "GeneratedSearchConversationsResponse",
+  "list": false,
+  "sample": {
+   "current_page": 0,
+   "items": [],
+   "per_page": 0,
+   "total_pages": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/conversations/{p}/calendar-event",
+  "regex": "^/v1/conversations/[^/]+/calendar\\-event/?$",
+  "class": "GeneratedCalendarEventLink",
+  "list": false,
+  "sample": {
+   "end_time": "2026-01-01T00:00:00+00:00",
+   "event_id": "",
+   "start_time": "2026-01-01T00:00:00+00:00",
+   "title": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/conversations/{p}/calendar-event/auto-link",
+  "regex": "^/v1/conversations/[^/]+/calendar\\-event/auto\\-link/?$",
+  "class": "GeneratedCalendarEventLink",
+  "list": false,
+  "sample": {
+   "end_time": "2026-01-01T00:00:00+00:00",
+   "event_id": "",
+   "start_time": "2026-01-01T00:00:00+00:00",
+   "title": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/conversations/{p}/capture-group/separate",
+  "regex": "^/v1/conversations/[^/]+/capture\\-group/separate/?$",
+  "class": "GeneratedStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/conversations/{p}/test-prompt",
+  "regex": "^/v1/conversations/[^/]+/test\\-prompt/?$",
+  "class": "GeneratedConversationTestPromptResponse",
+  "list": false,
+  "sample": {
+   "summary": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/dream/runs",
+  "regex": "^/v1/dream/runs/?$",
+  "class": "GeneratedDreamRun",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "run_id": "",
+   "status": "",
+   "trigger": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/episodes/{p}/items/{p}/dismiss",
+  "regex": "^/v1/episodes/[^/]+/items/[^/]+/dismiss/?$",
+  "class": "GeneratedEpisode",
+  "list": false,
+  "sample": {
+   "id": "",
+   "last_activity_at": "2026-01-01T00:00:00+00:00",
+   "started_at": "2026-01-01T00:00:00+00:00",
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/episodes/{p}/wrap-up",
+  "regex": "^/v1/episodes/[^/]+/wrap\\-up/?$",
+  "class": "GeneratedEpisode",
+  "list": false,
+  "sample": {
+   "id": "",
+   "last_activity_at": "2026-01-01T00:00:00+00:00",
+   "started_at": "2026-01-01T00:00:00+00:00",
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/folders",
+  "regex": "^/v1/folders/?$",
+  "class": "GeneratedFolder",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "id": "",
+   "name": "",
+   "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/folders/{p}/conversations/bulk-move",
+  "regex": "^/v1/folders/[^/]+/conversations/bulk\\-move/?$",
+  "class": "GeneratedBulkMoveConversationsResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/goals",
+  "regex": "^/v1/goals/?$",
+  "class": "GeneratedGoalResponse",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "current_value": 0.0,
+   "desired_outcome": "",
+   "goal_id": "",
+   "goal_type": "",
+   "id": "",
+   "is_active": false,
+   "max_value": 0.0,
+   "min_value": 0.0,
+   "source": "",
+   "status": "",
+   "target_value": 0.0,
+   "title": "",
+   "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/goals/canonical",
+  "regex": "^/v1/goals/canonical/?$",
+  "class": "GeneratedGoalResponse",
+  "list": false,
+  "sample": {
+   "created_at": "2026-01-01T00:00:00+00:00",
+   "current_value": 0.0,
+   "desired_outcome": "",
+   "goal_id": "",
+   "goal_type": "",
+   "id": "",
+   "is_active": false,
+   "max_value": 0.0,
+   "min_value": 0.0,
+   "source": "",
+   "status": "",
+   "target_value": 0.0,
+   "title": "",
+   "updated_at": "2026-01-01T00:00:00+00:00"
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/knowledge-graph/rebuild",
+  "regex": "^/v1/knowledge\\-graph/rebuild/?$",
+  "class": "GeneratedRebuildResponse",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "POST",
+  "path": "/v1/messaging/link-proofs",
+  "regex": "^/v1/messaging/link\\-proofs/?$",
+  "class": "GeneratedChannelLinkProof",
+  "list": false,
+  "sample": {
+   "expires_at": "2026-01-01T00:00:00+00:00",
+   "kind": "",
+   "proof": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/mobile/feedback",
+  "regex": "^/v1/mobile/feedback/?$",
+  "class": "GeneratedMobileFeedbackReceipt",
+  "list": false,
+  "sample": {
+   "created": false,
+   "event_id": "",
+   "feedback_id": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/payment-methods/default",
+  "regex": "^/v1/payment\\-methods/default/?$",
+  "class": "GeneratedPaymentMutationResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/payments/checkout-session",
+  "regex": "^/v1/payments/checkout\\-session/?$",
+  "class": "GeneratedPaymentCheckoutSessionResponse",
+  "list": false,
+  "sample": {}
+ },
+ {
+  "method": "POST",
+  "path": "/v1/payments/customer-portal",
+  "regex": "^/v1/payments/customer\\-portal/?$",
+  "class": "GeneratedCustomerPortalSessionResponse",
+  "list": false,
+  "sample": {
+   "url": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/payments/upgrade-subscription",
+  "regex": "^/v1/payments/upgrade\\-subscription/?$",
+  "class": "GeneratedPaymentUpgradeSubscriptionResponse",
+  "list": false,
+  "sample": {
+   "days_remaining": 0,
+   "message": "",
+   "status": "",
+   "subscription": {}
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/paypal/payment-details",
+  "regex": "^/v1/paypal/payment\\-details/?$",
+  "class": "GeneratedPaymentMutationResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/phone/numbers/verify",
+  "regex": "^/v1/phone/numbers/verify/?$",
+  "class": "GeneratedVerifyPhoneNumberResponse",
+  "list": false,
+  "sample": {
+   "phone_number": "",
+   "status": "",
+   "validation_code": "",
+   "verification_sid": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/phone/numbers/verify/check",
+  "regex": "^/v1/phone/numbers/verify/check/?$",
+  "class": "GeneratedCheckVerificationResponse",
+  "list": false,
+  "sample": {
+   "verified": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/phone/token",
+  "regex": "^/v1/phone/token/?$",
+  "class": "GeneratedTokenResponse",
+  "list": false,
+  "sample": {
+   "access_token": "",
+   "identity": "",
+   "ttl": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/review/open-loops/{p}/{p}/answer",
+  "regex": "^/v1/review/open\\-loops/[^/]+/[^/]+/answer/?$",
+  "class": "GeneratedOpenLoopAnswerResponse",
+  "list": false,
+  "sample": {
+   "card_id": "",
+   "date": "",
+   "state": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/speaker-tag-prompts/answer",
+  "regex": "^/v1/speaker\\-tag\\-prompts/answer/?$",
+  "class": "GeneratedSpeakerTagPromptAnswerResponse",
+  "list": false,
+  "sample": {
+   "quality_outcome": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/speaker-tag-prompts/shown",
+  "regex": "^/v1/speaker\\-tag\\-prompts/shown/?$",
+  "class": "GeneratedSpeakerTagPromptsShownResponse",
+  "list": false,
+  "sample": {
+   "first_time": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/task-integrations/{p}/tasks",
+  "regex": "^/v1/task\\-integrations/[^/]+/tasks/?$",
+  "class": "GeneratedCreateTaskResponse",
+  "list": false,
+  "sample": {
+   "success": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/daily-summaries/{p}/regenerate",
+  "regex": "^/v1/users/daily\\-summaries/[^/]+/regenerate/?$",
+  "class": "GeneratedErrorResponse",
+  "list": false,
+  "sample": {
+   "detail": {}
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/fcm-token",
+  "regex": "^/v1/users/fcm\\-token/?$",
+  "class": "GeneratedFcmTokenResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/migration/batch-requests",
+  "regex": "^/v1/users/migration/batch\\-requests/?$",
+  "class": "GeneratedMigrationStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/migration/requests",
+  "regex": "^/v1/users/migration/requests/?$",
+  "class": "GeneratedMigrationStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/migration/requests/data-protection-level/finalize",
+  "regex": "^/v1/users/migration/requests/data\\-protection\\-level/finalize/?$",
+  "class": "GeneratedMigrationStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/people",
+  "regex": "^/v1/users/people/?$",
+  "class": "GeneratedPerson",
+  "list": true,
+  "sample": []
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/private-cloud-sync",
+  "regex": "^/v1/users/private\\-cloud\\-sync/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/processing-backlog/process",
+  "regex": "^/v1/users/processing\\-backlog/process/?$",
+  "class": "GeneratedProcessingBacklog",
+  "list": false,
+  "sample": {
+   "state": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/store-recording-permission",
+  "regex": "^/v1/users/store\\-recording\\-permission/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/users/training-data-opt-in",
+  "regex": "^/v1/users/training\\-data\\-opt\\-in/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/wrapped/2025/generate",
+  "regex": "^/v1/wrapped/2025/generate/?$",
+  "class": "GeneratedGenerateWrappedResponse",
+  "list": false,
+  "sample": {
+   "message": "",
+   "status": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v2/messages/{p}/report",
+  "regex": "^/v2/messages/[^/]+/report/?$",
+  "class": "GeneratedMessageReportResponse",
+  "list": false,
+  "sample": {
+   "message": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v2/review/items/{p}/answer",
+  "regex": "^/v2/review/items/[^/]+/answer/?$",
+  "class": "GeneratedReviewAnswerReceipt",
+  "list": false,
+  "sample": {
+   "applied": false,
+   "item_id": "",
+   "remaining_today": 0
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v2/sync-capture-manifest",
+  "regex": "^/v2/sync\\-capture\\-manifest/?$",
+  "class": "GeneratedSyncCaptureManifestResponse",
+  "list": false,
+  "sample": {
+   "manifest": ""
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v3/memories/{p}/revert",
+  "regex": "^/v3/memories/[^/]+/revert/?$",
+  "class": "GeneratedMemoryEditResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ },
+ {
+  "method": "PUT",
+  "path": "/v1/integrations/apple-health/sync",
+  "regex": "^/v1/integrations/apple\\-health/sync/?$",
+  "class": "GeneratedAppleHealthSyncResponse",
+  "list": false,
+  "sample": {
+   "app_key": "",
+   "status": "",
+   "synced_at": ""
+  }
+ },
+ {
+  "method": "PUT",
+  "path": "/v1/users/preferences/app",
+  "regex": "^/v1/users/preferences/app/?$",
+  "class": "GeneratedUserStatusResponse",
+  "list": false,
+  "sample": {
+   "status": ""
+  }
+ }
+]

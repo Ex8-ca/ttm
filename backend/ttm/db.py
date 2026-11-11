@@ -1,0 +1,77 @@
+"""Tiny SQLite store. One file, no server. Conversations are stored as the exact JSON the app consumes."""
+import json
+import sqlite3
+import threading
+from contextlib import contextmanager
+
+from .config import settings
+
+_lock = threading.Lock()
+_conn = None
+
+
+def conn():
+    global _conn
+    if _conn is None:
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+        _conn = sqlite3.connect(settings.db_path, check_same_thread=False)
+        _conn.row_factory = sqlite3.Row
+        _conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS conversations(
+              id TEXT PRIMARY KEY, uid TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL,
+              discarded INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS idx_conv_uid_time ON conversations(uid, started_at DESC);
+            CREATE TABLE IF NOT EXISTS kv(uid TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY(uid,k));
+            """
+        )
+    return _conn
+
+
+@contextmanager
+def tx():
+    with _lock:
+        c = conn()
+        try:
+            yield c
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+
+
+def kv_get(uid, k, default=None):
+    with _lock:
+        r = conn().execute("SELECT v FROM kv WHERE uid=? AND k=?", (uid, k)).fetchone()
+    return json.loads(r["v"]) if r else default
+
+
+def kv_set(uid, k, v):
+    with tx() as c:
+        c.execute("INSERT INTO kv(uid,k,v) VALUES(?,?,?) ON CONFLICT(uid,k) DO UPDATE SET v=excluded.v", (uid, k, json.dumps(v)))
+
+
+def conv_put(uid, conv):
+    with tx() as c:
+        c.execute(
+            "INSERT OR REPLACE INTO conversations(id,uid,started_at,finished_at,discarded,json) VALUES(?,?,?,?,?,?)",
+            (conv["id"], uid, conv["started_at"], conv["finished_at"], 1 if conv.get("discarded") else 0, json.dumps(conv)),
+        )
+
+
+def conv_get(uid, cid):
+    with _lock:
+        r = conn().execute("SELECT json FROM conversations WHERE id=? AND uid=?", (cid, uid)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def conv_list(uid, limit=50, offset=0, include_discarded=False):
+    q = "SELECT json FROM conversations WHERE uid=?" + ("" if include_discarded else " AND discarded=0") + " ORDER BY started_at DESC LIMIT ? OFFSET ?"
+    with _lock:
+        rows = conn().execute(q, (uid, limit, offset)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+def conv_delete(uid, cid):
+    with tx() as c:
+        return c.execute("DELETE FROM conversations WHERE id=? AND uid=?", (cid, uid)).rowcount > 0

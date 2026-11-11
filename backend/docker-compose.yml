@@ -1,0 +1,13 @@
+# TTM backend. Run:  cp .env.example .env  (edit)  &&  docker compose up -d
+# Reach it from your phone over your tailnet/LAN at http://<this-machine>:8794 (set it in the app: Settings -> Server).
+services:
+  ttm:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${TTM_BIND:-127.0.0.1}:8794:8794"   # set TTM_BIND to your tailnet or LAN IP to reach it from the phone. NOT 0.0.0.0 on a public host.
+    volumes:
+      - ./data:/data                          # database, voiceprints, optional template overrides
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach a Whisper/LLM server running on the host

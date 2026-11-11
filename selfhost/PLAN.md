@@ -67,3 +67,9 @@ Open: remove remaining Omi-service pages (Wrapped, Training data, Shop, Payments
 - Fixed: native OmiBackgroundAudioStreamer defaulted to api.omiapi.com (now no default, refuses to stream with no server); try.omi.me manifest host; basedhardware.com contact string; Intercom call in logger gated.
 - Remaining by design: posthog/intercom SDKs are linked but never initialised (RELEASE TODO: remove the dependencies + their ~23 Dart call sites so "no tracker code" is true); `omi.*` ValueKeys and comments.
 - Server address: Settings -> Server (runtime, saved on phone), credentials are sent to it (Brand.selfHosted). TODO first-run "where is your server" step. Dev auth emulator host is still compile-time.
+
+### Nov 11 2026 — backend v0 (backend/)
+- FastAPI + SQLite. Real: /v4/listen (pcm16/pcm8/opus/opus_fs320 -> silero VAD -> OpenAI-compatible STT -> optional sherpa speaker id -> segments; conversation after timeout/close -> LLM summary -> `memory_created`), conversations CRUD, onboarding/language, people (enrolled voices). Everything else: contract.json replies.
+- Verified with tests/stream_wav.py using real recordings: PCM + Opus paths, Marc -> person_id=marc is_user=true, Deanna -> deanna is_user=false; stored conversation parses with the app's GeneratedConversation.fromJson (dart run tool_ttm/validate_conv.dart).
+- Runs on tailnet as user unit `ttm-backend` (100.117.6.105:8794, env in ~/.config/ttm/backend.env 0600); replaced the logging stub. Docker image builds; container run test pending approval.
+- NOT done: real auth (dev token only), chat/memories/action-items endpoints, audio storage, search, pendant BLE path untested on device, first-run server prompt, Postgres/pgvector, templates beyond summary.

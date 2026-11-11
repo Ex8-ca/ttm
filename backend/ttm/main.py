@@ -1,0 +1,148 @@
+"""TTM backend: FastAPI app. Real implementations for conversations / live audio / onboarding state; everything else the
+app asks for is answered from contract.json (valid empty replies generated from the app's own wire models)."""
+import base64
+import json
+import logging
+import re
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, Request, WebSocket
+from fastapi.responses import JSONResponse, Response
+
+from . import db, listen, speakers
+from .auth import uid_from_headers
+from .config import settings
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+HERE = Path(__file__).parent
+app = FastAPI(title="TTM backend", version="0.1.0")
+
+PUBLIC = {"/v1/health", "/health", "/v1/auth/local-dev/custom-token"}
+
+_contract = [(r["method"], re.compile(r["regex"]), r) for r in json.loads((HERE / "contract.json").read_text())]
+_replies = json.loads((HERE / "replies.json").read_text()) if (HERE / "replies.json").exists() else {}
+
+
+def contract_reply(method, path):
+    hit = _replies.get(f"{method} {path}")
+    if hit is not None:
+        return hit
+    hits = sorted((r for m, rx, r in _contract if m == method and rx.match(path)), key=lambda r: r["path"].count("{p}"))
+    return hits[0]["sample"] if hits else {}
+
+
+@app.middleware("http")
+async def auth_mw(request: Request, call_next):
+    if request.url.path in PUBLIC or request.method == "OPTIONS":
+        return await call_next(request)
+    uid = uid_from_headers(request.headers)
+    if not uid:
+        return JSONResponse({"detail": "unauthorized"}, status_code=401)
+    request.state.uid = uid
+    return await call_next(request)
+
+
+@app.api_route("/v1/health", methods=["GET", "HEAD"])
+@app.api_route("/health", methods=["GET", "HEAD"])
+async def health():
+    return {"ok": True, "service": "ttm-backend", "stt": settings.stt_base_url, "llm": settings.llm_provider if settings.llm_model else "none",
+            "speakers": speakers.available()}
+
+
+@app.post("/v1/auth/local-dev/custom-token")
+async def dev_token(request: Request):
+    if not settings.dev_auth:
+        return JSONResponse({"detail": "disabled"}, status_code=404)
+    form = (await request.body()).decode()
+    uid = (re.search(r"uid=([^&]+)", form) or [None, "local-dev-user"])[1][:64]
+    b = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
+    now = int(time.time())
+    em = "firebase-auth-emulator@example.com"
+    tok = b({"alg": "none", "typ": "JWT"}) + "." + b({"iss": em, "sub": em, "uid": uid, "iat": now, "exp": now + 3600,
+                                                    "aud": "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit"}) + "."
+    return {"custom_token": tok}
+
+
+@app.get("/v1/account/cutover/control")
+async def cutover():
+    # "new account, nothing to migrate, traffic allowed" - the app refuses to run without this exact shape
+    return {"state": "new", "client_action": "none", "offline_queue_instruction": "none", "account_generation": 0, "ui_generation": 0,
+            "api_generation": 0, "stranded_new_data": False, "legacy_writes_allowed": False, "product_traffic_allowed": True,
+            "auth_bootstrap_reachable": True}
+
+
+# ---- user state ----
+@app.get("/v1/users/onboarding")
+async def onboarding_get(request: Request):
+    return db.kv_get(request.state.uid, "onboarding", {"acquisition_source": "", "completed": False, "device_onboarding_completed": False})
+
+
+@app.patch("/v1/users/onboarding")
+async def onboarding_patch(request: Request):
+    cur = db.kv_get(request.state.uid, "onboarding", {"acquisition_source": "", "completed": False, "device_onboarding_completed": False})
+    try:
+        cur.update({k: v for k, v in (await request.json()).items() if k in cur})
+    except Exception:
+        pass
+    db.kv_set(request.state.uid, "onboarding", cur)
+    return {"status": "ok"}
+
+
+@app.get("/v1/users/language")
+async def lang_get(request: Request):
+    return {"language": db.kv_get(request.state.uid, "language", "en")}
+
+
+@app.patch("/v1/users/language")
+async def lang_patch(request: Request):
+    try:
+        db.kv_set(request.state.uid, "language", (await request.json()).get("language", "en"))
+    except Exception:
+        pass
+    return {"status": "ok", "single_language_mode": False}
+
+
+@app.get("/v1/users/people")
+async def people(request: Request):
+    # enrolled voices appear as people so segments can reference them via person_id
+    out = []
+    if settings.voices_dir.exists():
+        for p in sorted(settings.voices_dir.glob("*.npy")):
+            out.append({"id": p.stem, "name": p.stem.capitalize()})
+    return out
+
+
+# ---- conversations ----
+@app.get("/v1/conversations")
+async def conversations(request: Request, limit: int = 50, offset: int = 0, include_discarded: bool = False):
+    items = db.conv_list(request.state.uid, limit=limit, offset=offset, include_discarded=include_discarded)
+    return JSONResponse(items, headers={"x-omi-conversation-page-size": str(len(items))})
+
+
+@app.get("/v1/conversations/{cid}")
+async def conversation(cid: str, request: Request):
+    c = db.conv_get(request.state.uid, cid)
+    return c if c else JSONResponse({"detail": "not found"}, status_code=404)
+
+
+@app.delete("/v1/conversations/{cid}")
+async def conversation_delete(cid: str, request: Request):
+    return {"status": "ok"} if db.conv_delete(request.state.uid, cid) else JSONResponse({"detail": "not found"}, status_code=404)
+
+
+@app.get("/v2/messages")
+async def messages():
+    return []
+
+
+# ---- live audio ----
+@app.websocket("/v4/listen")
+async def v4_listen(ws: WebSocket, language: str = "en", sample_rate: int = 8000, codec: str = "pcm8", conversation_timeout: int = 120):
+    await listen.listen(ws, language=language, sample_rate=sample_rate, codec=codec, conversation_timeout=conversation_timeout)
+
+
+# ---- everything else: generated valid reply ----
+@app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"])
+async def fallback(path: str, request: Request):
+    return JSONResponse(contract_reply(request.method, "/" + path))
