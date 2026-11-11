@@ -36,7 +36,8 @@ class OmiBackgroundAudioStreamer internal constructor(
     companion object {
         private const val TAG = "OmiBle.BgAudio"
         private const val FLUTTER_PREFS = "FlutterSharedPreferences"
-        private const val DEFAULT_API_BASE_URL = "https://api.omiapi.com/"
+        // TTM is self-hosted: there is deliberately NO default server. No configured server => no streaming (fail closed).
+        private const val DEFAULT_API_BASE_URL = ""
         private const val MAX_PENDING_FRAMES = 200
         private const val RECONNECT_BACKOFF_MS = 3_000L
         private const val MAX_CACHED_TRANSCRIPT_MESSAGES = 200
@@ -231,6 +232,10 @@ class OmiBackgroundAudioStreamer internal constructor(
         if ((connecting || connected) && socket != null) return
         if (nowMs() - lastFailureAtMs < RECONNECT_BACKOFF_MS) return
 
+        if (settings.config.apiBaseUrl.isBlank()) {
+            log(Log.WARN, "No TTM server configured; not opening background transcription websocket")
+            return
+        }
         val request = buildRequest(buildUrl(settings), settings)
         connecting = true
         connected = false

@@ -15197,7 +15197,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thankYouText =>
-      'Thank you for being a valued user of TTM. If you have any questions or concerns, feel free to reach out to us to team@basedhardware.com.';
+      'Thank you for being a valued user of TTM. If you have any questions or concerns, feel free to reach out to us to support@dpmob.com.';
 
   @override
   String get knowledgeGraphDeleteDescription =>

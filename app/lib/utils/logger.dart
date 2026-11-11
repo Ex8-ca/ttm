@@ -1,3 +1,4 @@
+import 'package:omi/brand.dart';
 import 'package:omi/env/physical_qualification.dart';
 import 'package:flutter/material.dart';
 
@@ -86,7 +87,7 @@ class LoggerSnackbar extends StatelessWidget {
           icon: const Icon(Icons.share, color: Colors.white),
           onPressed: () async {
             // TODO: Have a custom form which can be prefilled with the error stack trace instead of opening the Gleap Homepage
-            await Intercom.instance.displayMessenger();
+            if (Brand.thirdPartyTelemetry) await Intercom.instance.displayMessenger(); // off in TTM: no support-chat SDK
           },
         ),
       ),
