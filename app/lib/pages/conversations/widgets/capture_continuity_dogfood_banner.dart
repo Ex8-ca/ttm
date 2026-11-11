@@ -24,7 +24,7 @@ class CaptureContinuityDogfoodBanner extends StatelessWidget {
           child: OmiErrorState(
             title: 'Dogfood: pendant audio is not being recorded',
             message: 'Your pendant is connected, but capture has been off for about $minutes min. '
-                'Share Debug Logs now, then force-quit and reopen Omi.',
+                'Share Debug Logs now, then force-quit and reopen TTM.',
           ),
         );
       },

@@ -198,12 +198,12 @@ class SyncHealthWatchdog {
 
   // Localized when a context is mounted (the app is running), English
   // fallbacks otherwise — same shape as the fall notification.
-  String _alertTitle() => globalNavigatorKey.currentContext?.l10n.syncStallAlertTitle ?? 'Omi Not Syncing';
+  String _alertTitle() => globalNavigatorKey.currentContext?.l10n.syncStallAlertTitle ?? 'TTM Not Syncing';
 
   String _alertBody(int hours) =>
       globalNavigatorKey.currentContext?.l10n.syncStallAlertBody(hours) ??
-      'No recordings have synced from your Omi in over $hours hours. '
-          'Open Omi to check your device connection.';
+      'No recordings have synced from your device in over $hours hours. '
+          'Open TTM to check your device connection.';
 
   @visibleForTesting
   bool get isRunning => _timer?.isActive ?? false;

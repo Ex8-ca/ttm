@@ -117,7 +117,7 @@ class AppleRemindersService {
         'ownerUid': ownerUid,
         'actionItemId': item.id,
         'title': item.description,
-        'notes': 'From Omi',
+        'notes': 'From TTM',
         'dueDate': item.dueAt?.millisecondsSinceEpoch,
         'completed': item.completed,
       });
@@ -252,7 +252,7 @@ class AppleRemindersService {
       }
     }
 
-    final calendarItemId = await addReminder(title: actionItemDescription, notes: 'From Omi');
+    final calendarItemId = await addReminder(title: actionItemDescription, notes: 'From TTM');
     return calendarItemId != null ? AppleRemindersResult.success : AppleRemindersResult.failed;
   }
 }

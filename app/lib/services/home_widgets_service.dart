@@ -60,7 +60,7 @@ abstract final class HomeWidgetsPayload {
         for (final device in ordered.values)
           {
             'id': device.id,
-            'name': device.name.trim().isEmpty ? 'Omi' : device.name.trim(),
+            'name': device.name.trim().isEmpty ? 'TTM' : device.name.trim(),
             'image': image(device),
             'connected': device.id == live?.id,
             'battery': device.id == live?.id && battery >= 0 ? battery.clamp(0, 100) : -1,

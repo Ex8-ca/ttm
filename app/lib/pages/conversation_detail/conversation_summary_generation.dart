@@ -291,7 +291,7 @@ mixin ConversationSummaryGeneration on ChangeNotifier {
       return App(
           id: appId,
           name: 'The Best Summarizer',
-          author: 'Omi',
+          author: 'TTM',
           description: '',
           image: '',
           capabilities: {'memories'},

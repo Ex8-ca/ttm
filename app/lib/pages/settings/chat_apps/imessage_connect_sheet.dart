@@ -171,7 +171,7 @@ class _IMessageConnectSheetState extends State<IMessageConnectSheet>
     final endpoint = _endpoint;
     if (endpoint == null) return;
     try {
-      await addContactLauncher('Omi', _address(_proof) ?? endpoint.address);
+      await addContactLauncher('TTM', _address(_proof) ?? endpoint.address);
     } catch (_) {
       if (mounted) {
         OmiFeedback.error(

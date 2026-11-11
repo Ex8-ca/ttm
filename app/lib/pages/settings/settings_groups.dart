@@ -1,3 +1,5 @@
+import 'package:omi/env/env.dart';
+import 'package:omi/brand.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -154,7 +156,8 @@ class _RecordingGroupPageState extends State<RecordingGroupPage> with _GroupRows
   final _prefs = SharedPreferencesUtil();
 
   String _transcriptionValue() {
-    return _prefs.useCustomStt ? SttProviderConfig.get(_prefs.customSttConfig.provider).displayName : 'Omi';
+    if (_prefs.useCustomStt && _prefs.customSttConfig.provider == SttProvider.onDeviceWhisper) return 'On device';
+    return Brand.describeServer(Env.apiBaseUrl).host; // audio goes to the user's own server
   }
 
   String _voiceResponseModeLabel(int mode) {
@@ -424,7 +427,7 @@ class _HelpAboutGroupPageState extends State<HelpAboutGroupPage> with _GroupRows
   }
 
   Future<void> _copyVersionInfo() async {
-    final versionPart = _buildNumber != null ? 'Omi AI ${_version ?? ""} ($_buildNumber)' : 'Omi AI ${_version ?? ""}';
+    final versionPart = _buildNumber != null ? 'TTM ${_version ?? ""} ($_buildNumber)' : 'TTM ${_version ?? ""}';
     final devicePart = _shortDeviceInfo ?? context.l10n.unknownDevice;
     await OmiClipboard.copy(context, '$versionPart — $devicePart');
   }

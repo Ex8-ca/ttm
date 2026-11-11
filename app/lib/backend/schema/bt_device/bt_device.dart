@@ -677,9 +677,9 @@ class BtDevice {
   /// The pairing note for third-party hardware whose firmware Omi has no compatibility check for.
   /// Its device info falls back to a 1.0.0 placeholder, so the note must not claim this unit works.
   String _unverifiedFirmwareNote(String vendorApp) =>
-      'Omi connects to your $name directly over Bluetooth and does not use the $vendorApp app.\n\n'
+      'TTM connects to your $name directly over Bluetooth and does not use the $vendorApp app.\n\n'
       'Firmware updates from the $vendorApp app can change how the device works, and newer firmware may stop '
-      'Omi from recording. If your $name pairs but does not record, its firmware may not be supported yet.';
+      'TTM from recording. If your $name pairs but does not record, its firmware may not be supported yet.';
 
   /// Returns firmware warning message for this device type
   /// Empty string means no warning needed
@@ -691,10 +691,10 @@ class BtDevice {
       case DeviceType.bee:
         if (isBeeFirmwareUnsupported) {
           return 'Your $name is running firmware v$firmwareRevision which uses encrypted audio that Omi cannot process.\n\n'
-              'Please downgrade your Bee firmware to a version below 0.6.1 for compatibility with Omi.\n\n'
+              'Please downgrade your Bee firmware to a version below 0.6.1 for compatibility with TTM.\n\n'
               'Audio capture will not work with the current firmware.';
         }
-        return 'Your $name\'s current firmware works great with Omi.\n\n'
+        return 'Your $name\'s current firmware works great with TTM.\n\n'
             'We recommend keeping your current firmware and not updating through the Bee app, as newer versions may affect compatibility.\n\n'
             'For the best experience, please keep your current firmware version.';
 
