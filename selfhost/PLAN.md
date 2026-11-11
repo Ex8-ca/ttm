@@ -61,3 +61,9 @@ Auth loop: stub implements /v1/auth/local-dev/custom-token (unsigned emulator JW
 - Callback/deeplink schemes now ttm/ttm-dev/ttm-beta; manifest app-link host ttm.dpmob.com; production firebase project id placeholder.
 - Contract generator: selfhost/tools/contract/build_contract.py derives 172 valid replies from the app's wire models (all parse via dart validate_samples).
 Open: remove remaining Omi-service pages (Wrapped, Training data, Shop, Payments, Apps marketplace) or point them at our backend; competitor-logos asset dir; iOS identifiers; localized strings in 48 other languages still say "TTM device" for the pendant.
+
+### Nov 11 2026 — verification lesson + hardening
+- APK scan must target `assets/flutter_assets/kernel_blob.bin` and `classes*.dex` (debug builds have no libapp.so); `unzip -p ... 'lib/*/libapp.so'` silently matched nothing and gave a false "clean".
+- Fixed: native OmiBackgroundAudioStreamer defaulted to api.omiapi.com (now no default, refuses to stream with no server); try.omi.me manifest host; basedhardware.com contact string; Intercom call in logger gated.
+- Remaining by design: posthog/intercom SDKs are linked but never initialised (RELEASE TODO: remove the dependencies + their ~23 Dart call sites so "no tracker code" is true); `omi.*` ValueKeys and comments.
+- Server address: Settings -> Server (runtime, saved on phone), credentials are sent to it (Brand.selfHosted). TODO first-run "where is your server" step. Dev auth emulator host is still compile-time.
