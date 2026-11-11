@@ -27,6 +27,16 @@ class Settings:
     llm_api_key = os.getenv("TTM_LLM_API_KEY", "")
     llm_model = os.getenv("TTM_LLM_MODEL", "")
 
+    # Local reasoning models (llama.cpp etc.) "think" first, which is slow: set to 1 to switch thinking off. Leave 0 for OpenAI/Groq.
+    llm_no_think = _b("TTM_LLM_NO_THINK", "0")
+    llm_max_tokens = int(os.getenv("TTM_LLM_MAX_TOKENS", "4000"))
+    llm_timeout = int(os.getenv("TTM_LLM_TIMEOUT", "300"))
+    llm_max_chars = int(os.getenv("TTM_LLM_MAX_CHARS", "12000"))   # per request; local models have small contexts
+
+    # --- daily recap ---
+    timezone = os.getenv("TTM_TIMEZONE", "UTC")                    # used until the phone reports its own timezone
+    daily_hour = int(os.getenv("TTM_DAILY_HOUR", "23"))            # local hour the daily recap runs (per-user setting overrides)
+
     # --- voice activity detection ---
     vad_model = os.getenv("TTM_VAD_MODEL", str(Path(__file__).parent / "models" / "silero_vad.onnx"))
 

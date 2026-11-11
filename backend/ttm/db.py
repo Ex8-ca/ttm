@@ -22,6 +22,8 @@ def conn():
               id TEXT PRIMARY KEY, uid TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL,
               discarded INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS idx_conv_uid_time ON conversations(uid, started_at DESC);
+            CREATE TABLE IF NOT EXISTS daily_summaries(
+              id TEXT PRIMARY KEY, uid TEXT NOT NULL, date TEXT NOT NULL, json TEXT NOT NULL, UNIQUE(uid,date));
             CREATE TABLE IF NOT EXISTS kv(uid TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY(uid,k));
             """
         )
@@ -75,3 +77,39 @@ def conv_list(uid, limit=50, offset=0, include_discarded=False):
 def conv_delete(uid, cid):
     with tx() as c:
         return c.execute("DELETE FROM conversations WHERE id=? AND uid=?", (cid, uid)).rowcount > 0
+
+
+def conv_between(uid, start_iso, end_iso):
+    with _lock:
+        rows = conn().execute("SELECT json FROM conversations WHERE uid=? AND discarded=0 AND started_at>=? AND started_at<? ORDER BY started_at",
+                              (uid, start_iso, end_iso)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+def uids():
+    with _lock:
+        return [r[0] for r in conn().execute("SELECT DISTINCT uid FROM conversations").fetchall()]
+
+
+def daily_put(uid, date, summ):
+    with tx() as c:
+        c.execute("INSERT INTO daily_summaries(id,uid,date,json) VALUES(?,?,?,?) ON CONFLICT(uid,date) DO UPDATE SET json=excluded.json, id=excluded.id",
+                  (summ["id"], uid, date, json.dumps(summ)))
+
+
+def daily_get_by_date(uid, date):
+    with _lock:
+        r = conn().execute("SELECT json FROM daily_summaries WHERE uid=? AND date=?", (uid, date)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def daily_get(uid, sid):
+    with _lock:
+        r = conn().execute("SELECT json FROM daily_summaries WHERE uid=? AND id=?", (uid, sid)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def daily_list(uid, limit=30, offset=0):
+    with _lock:
+        rows = conn().execute("SELECT json FROM daily_summaries WHERE uid=? ORDER BY date DESC LIMIT ? OFFSET ?", (uid, limit, offset)).fetchall()
+    return [json.loads(r["json"]) for r in rows]

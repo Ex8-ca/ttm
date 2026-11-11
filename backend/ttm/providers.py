@@ -41,26 +41,34 @@ def load_template(name: str) -> str:
     return (custom if custom.exists() else TEMPLATES / name).read_text(encoding="utf-8")
 
 
-async def complete(prompt: str, max_tokens=1500) -> str:
+async def complete(prompt: str, max_tokens: int | None = None) -> str:
     p = settings.llm_provider
     if p == "none" or not settings.llm_model:
         raise RuntimeError("no LLM configured")
-    async with httpx.AsyncClient(timeout=180) as c:
+    budget = max_tokens or settings.llm_max_tokens
+    extra = {"chat_template_kwargs": {"enable_thinking": False}} if settings.llm_no_think else {}
+    async with httpx.AsyncClient(timeout=settings.llm_timeout) as c:
         if p == "anthropic":
             r = await c.post(
                 (settings.llm_base_url or "https://api.anthropic.com") + "/v1/messages",
                 headers={"x-api-key": settings.llm_api_key, "anthropic-version": "2023-06-01"},
-                json={"model": settings.llm_model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]},
+                json={"model": settings.llm_model, "max_tokens": budget, "messages": [{"role": "user", "content": prompt}]},
             )
             r.raise_for_status()
             return "".join(b.get("text", "") for b in r.json()["content"])
-        r = await c.post(
-            f"{settings.llm_base_url}/chat/completions",
-            headers={"Authorization": f"Bearer {settings.llm_api_key}"} if settings.llm_api_key else {},
-            json={"model": settings.llm_model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]},
-        )
-        r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        for attempt in range(2):
+            r = await c.post(
+                f"{settings.llm_base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {settings.llm_api_key}"} if settings.llm_api_key else {},
+                json={"model": settings.llm_model, "max_tokens": budget, "messages": [{"role": "user", "content": prompt}], **extra},
+            )
+            r.raise_for_status()
+            ch = r.json()["choices"][0]
+            text = ch["message"].get("content") or ""
+            if text.strip() or ch.get("finish_reason") != "length":
+                return text
+            budget *= 2          # a reasoning model spent the whole budget thinking: retry with more room
+        return ""
 
 
 def _extract_json(text: str) -> dict:
@@ -70,15 +78,23 @@ def _extract_json(text: str) -> dict:
 
 
 async def summarize(transcript: str, language="en") -> dict:
-    """Returns {title, overview, emoji, category, action_items:[{description, due?}]}. Falls back to a plain extract."""
-    fallback = {"title": (transcript.strip().split(". ")[0] or "Conversation")[:60], "overview": transcript[:400],
-                "emoji": "🗣️", "category": "other", "action_items": []}
-    try:
-        prompt = load_template("summary.md").replace("{{transcript}}", transcript[:60000]).replace("{{language}}", language)
-        out = _extract_json(await complete(prompt))
-        if not out.get("title"):
-            return fallback
-        out.setdefault("overview", ""); out.setdefault("emoji", "🗣️"); out.setdefault("category", "other"); out.setdefault("action_items", [])
-        return out
-    except Exception:
-        return fallback
+    """Returns {title, overview, emoji, category, action_items, llm}. llm=False means the model failed and a plain extract was used."""
+    fallback = {"title": quick_title(transcript), "overview": "", "emoji": "", "category": "other", "action_items": [], "llm": False}
+    prompt = load_template("summary.md").replace("{{transcript}}", transcript).replace("{{language}}", language)
+    for _ in range(2):                                   # small local models sometimes break JSON once
+        try:
+            out = _extract_json(await complete(prompt))
+            if out.get("title"):
+                out.setdefault("overview", ""); out.setdefault("emoji", ""); out.setdefault("category", "other"); out.setdefault("action_items", [])
+                out["llm"] = True
+                return out
+        except Exception:
+            pass
+    return fallback
+
+
+def quick_title(text: str) -> str:
+    """Instant title without an LLM: first sentence of the first spoken words."""
+    body = re.sub(r"\[\d+:\d+\]\s*[^:]{0,20}:\s*", "", text).strip()
+    first = re.split(r"(?<=[.!?])\s", body, maxsplit=1)[0] or "Conversation"
+    return (first[:57] + "...") if len(first) > 60 else first

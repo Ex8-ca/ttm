@@ -32,11 +32,21 @@ In the app: **Settings → Server**, enter `http://<tailnet-or-LAN-address>:8794
 The summary prompt is a plain file: `ttm/templates/summary.md`. Override it by placing a file with the same name in
 `$TTM_DATA_DIR/templates/` (mounted at `./data/templates/`). It must make the model return the JSON object described in it.
 
+## Daily recap (the only time an LLM is used)
+
+Nothing is sent to a language model while you are recording. Once a day, at the local hour set in the app (default 23:00, in the
+timezone the phone reports), the server summarizes that day: each conversation gets a title/summary/action items, then one
+recap (headline, highlights, action items, decisions, open questions) is written for the app's Daily Recaps screen.
+The app's "create recap" button runs it on demand. Conversations recorded after the recap runs are included in the next one
+(or re-run it from the app). Until then, a conversation shows a plain title taken from its first words.
+
+Local reasoning models think before answering, which is slow: set `TTM_LLM_NO_THINK=1` for them (about 6x faster here).
+
 ## How a conversation is made
 
 Audio frames (PCM or Opus) → voice-activity detection splits speech → each utterance is transcribed and (optionally) matched to an
 enrolled voice → segments stream back immediately → after `conversation_timeout` seconds of silence (set by the app, default 120)
-or when the socket closes, the transcript is summarized and stored, and the app gets a `memory_created` event.
+or when the socket closes, the transcript is stored and the app gets a `memory_created` event (no AI involved).
 Conversations shorter than `TTM_MIN_CONVERSATION_CHARS` are dropped.
 
 ## Test without a phone

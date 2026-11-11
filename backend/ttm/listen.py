@@ -135,17 +135,13 @@ class Session:
         if len(" ".join(s["text"] for s in segs)) < settings.min_conversation_chars:
             log.info("conversation too short, dropped")
             return
-        summary = await providers.summarize(transcript, self.language)
+        # No AI call while recording: a plain title now; the nightly recap (daily.py) fills in the summary.
+        title = providers.quick_title(transcript)
         now = time.time()
         conv = {
             "id": str(uuid.uuid4()), "created_at": iso(now), "started_at": iso(wall0), "finished_at": iso(max(now, wall0)),
             "language": self.language, "status": "completed", "discarded": False, "starred": False, "is_locked": False,
-            "structured": {
-                "title": str(summary.get("title", ""))[:120], "overview": str(summary.get("overview", "")),
-                "emoji": str(summary.get("emoji", "")), "category": str(summary.get("category", "other")),
-                "action_items": [{"description": str(a.get("description", "")), "completed": False}
-                                 for a in summary.get("action_items", []) if isinstance(a, dict) and a.get("description")],
-            },
+            "structured": {"title": title, "overview": " ".join(x["text"] for x in segs)[:200], "emoji": "", "category": "other", "action_items": []},
             "transcript_segments": segs, "apps_results": [], "plugins_results": [], "photos": [], "audio_files": [],
         }
         db.conv_put(self.uid, conv)

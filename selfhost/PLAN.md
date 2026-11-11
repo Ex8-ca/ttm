@@ -73,3 +73,8 @@ Open: remove remaining Omi-service pages (Wrapped, Training data, Shop, Payments
 - Verified with tests/stream_wav.py using real recordings: PCM + Opus paths, Marc -> person_id=marc is_user=true, Deanna -> deanna is_user=false; stored conversation parses with the app's GeneratedConversation.fromJson (dart run tool_ttm/validate_conv.dart).
 - Runs on tailnet as user unit `ttm-backend` (100.117.6.105:8794, env in ~/.config/ttm/backend.env 0600); replaced the logging stub. Docker image builds; container run test pending approval.
 - NOT done: real auth (dev token only), chat/memories/action-items endpoints, audio storage, search, pendant BLE path untested on device, first-run server prompt, Postgres/pgvector, templates beyond summary.
+
+### Nov 11 2026 — summaries moved to a nightly job
+- Removed per-conversation LLM; conversations get a plain first-words title. `ttm/daily.py` runs at the user's hour (default 23:00 local, tz from PUT /v1/users/time-zone, fallback TTM_TIMEZONE): digests each conversation then builds the day recap (stored in daily_summaries; served via /v1/users/daily-summaries, POST to run now, daily-summary-settings enable/hour).
+- LLM = local Gemma4-12B at 192.168.1.8:8888 (needs API key; thinking model -> TTM_LLM_NO_THINK=1 sends chat_template_kwargs.enable_thinking=false: 6s vs 40s; without it 1800 max_tokens produced EMPTY content). Nightly run on 5 conversations = 17.6s. Recap JSON validated with the app's GeneratedDailySummaryResponse.
+- Caveats: conversations after 23:00 miss that day's recap until re-run; env-file values must not contain JSON/quotes (bash/systemd strip them) - use plain flags.

@@ -10,13 +10,19 @@ from pathlib import Path
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from . import db, listen, speakers
+from . import daily, db, listen, speakers
 from .auth import uid_from_headers
 from .config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 HERE = Path(__file__).parent
 app = FastAPI(title="TTM backend", version="0.1.0")
+
+@app.on_event("startup")
+async def _startup():
+    import asyncio
+    asyncio.create_task(daily.scheduler())
+
 
 PUBLIC = {"/v1/health", "/health", "/v1/auth/local-dev/custom-token"}
 
@@ -129,6 +135,58 @@ async def conversation(cid: str, request: Request):
 @app.delete("/v1/conversations/{cid}")
 async def conversation_delete(cid: str, request: Request):
     return {"status": "ok"} if db.conv_delete(request.state.uid, cid) else JSONResponse({"detail": "not found"}, status_code=404)
+
+
+# ---- daily recaps ----
+@app.put("/v1/users/time-zone")
+async def set_tz(request: Request):
+    try:
+        tz = (await request.json()).get("time_zone")
+        if tz:
+            db.kv_set(request.state.uid, "time_zone", tz)
+    except Exception:
+        pass
+    return {"status": "ok"}
+
+
+@app.get("/v1/users/daily-summary-settings")
+async def ds_get(request: Request):
+    return db.kv_get(request.state.uid, "daily_settings", {"enabled": True, "hour": settings.daily_hour})
+
+
+@app.patch("/v1/users/daily-summary-settings")
+async def ds_patch(request: Request):
+    cur = db.kv_get(request.state.uid, "daily_settings", {"enabled": True, "hour": settings.daily_hour})
+    try:
+        b = await request.json()
+        if "enabled" in b and b["enabled"] is not None:
+            cur["enabled"] = bool(b["enabled"])
+        if "hour" in b and b["hour"] is not None:
+            cur["hour"] = max(0, min(23, int(b["hour"])))
+    except Exception:
+        pass
+    db.kv_set(request.state.uid, "daily_settings", cur)
+    return {"status": "ok"}
+
+
+@app.get("/v1/users/daily-summaries")
+async def ds_list(request: Request, limit: int = 30, offset: int = 0):
+    return {"summaries": db.daily_list(request.state.uid, limit, offset)}
+
+
+@app.post("/v1/users/daily-summaries")
+async def ds_create(request: Request):
+    date = (await request.json()).get("date", "")
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", date):
+        return JSONResponse({"detail": "bad date"}, status_code=400)
+    s = await daily.build(request.state.uid, date, db.kv_get(request.state.uid, "language", "en"))
+    return s if s else JSONResponse({"detail": "no conversations that day"}, status_code=404)
+
+
+@app.get("/v1/users/daily-summaries/{sid}")
+async def ds_get_one(sid: str, request: Request):
+    s = db.daily_get(request.state.uid, sid)
+    return s if s else JSONResponse({"detail": "not found"}, status_code=404)
 
 
 @app.get("/v2/messages")
