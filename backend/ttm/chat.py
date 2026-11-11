@@ -161,12 +161,12 @@ async def reply(uid: str, sid: str, question: str, human_id=None):
             raise RuntimeError("empty answer")
     except Exception as e:
         log.warning("chat answer failed: %s", e)
-        yield "error: " + json.dumps({"error": "llm_unavailable", "message": "The summary model did not answer. Check Settings > Server > Summary model."}) + "\n"
+        yield "error: " + json.dumps({"error": "llm_unavailable", "message": "The summary model did not answer. Check Settings > Server > Summary model."}) + "\n\n"
         return
     for i in range(0, len(text), 48):                     # small pieces so the screen fills in and the voice can start early
-        yield "data: " + text[i:i + 48].replace("\n", "__CRLF__") + "\n"
+        yield "data: " + text[i:i + 48].replace("\n", "__CRLF__") + "\n\n"
     a = _msg(uid, sid, "ai", text)
     db.chat_message_put(uid, sid, a)
     first = db.chat_session_get(uid, sid) or {}
     session_touch(uid, sid, add=2, title=(question[:48] if first.get("title") in (None, "", "New chat") else None), preview=text)
-    yield "done: " + b64(a) + "\n"
+    yield "done: " + b64(a) + "\n\n"

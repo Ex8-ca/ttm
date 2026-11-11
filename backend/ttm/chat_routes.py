@@ -117,7 +117,7 @@ async def voice_message(request: Request):
         return _err("transcription server unavailable", 503)
     if not question:
         async def empty():
-            yield "error: " + json.dumps({"error": "empty_transcript", "message": "I did not catch that."}) + "\n"
+            yield "error: " + json.dumps({"error": "empty_transcript", "message": "I did not catch that."}) + "\n\n"
         return StreamingResponse(empty(), media_type="text/event-stream")
     sid = (db.chat_session_list(uid, 1) or [chat.session_new(uid)])[0]["id"]
 
@@ -125,7 +125,7 @@ async def voice_message(request: Request):
         human_id = None
         q = chat._msg(uid, sid, "human", question)
         human_id = q["id"]
-        yield "message: " + chat.b64(q) + "\n"               # the app shows what it heard
+        yield "message: " + chat.b64(q) + "\n\n"               # the app shows what it heard
         async for line in chat.reply(uid, sid, question, human_id=human_id):
             yield line
 
