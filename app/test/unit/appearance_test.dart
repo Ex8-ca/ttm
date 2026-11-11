@@ -16,22 +16,22 @@ import 'package:omi/ui/omi_tokens.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the palette starts light before the appearance provider resolves', () {
-    // The app is light until someone picks Dark or System; the first frame must not flash dark.
-    expect(OmiColors.active, OmiPalette.light);
+  test('the palette starts dark before the appearance provider resolves', () {
+    // The app is dark until someone picks Light or System; the first frame must not flash light.
+    expect(OmiColors.active, OmiPalette.dark);
   });
 
-  test('appearance preference defaults to Light and round trips', () async {
+  test('appearance preference defaults to Dark and round trips', () async {
     SharedPreferences.setMockInitialValues({});
     await SharedPreferencesUtil.init();
     final prefs = SharedPreferencesUtil();
-    expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.light);
+    expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.dark);
 
     await prefs.setAppearanceMode('system');
     expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.system);
     expect((await SharedPreferences.getInstance()).getString(SharedPreferencesUtil.appearanceModeKey), 'system');
     await prefs.setAppearanceMode('unexpected');
-    expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.light);
+    expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.dark);
   });
 
   test('provider notifies on a change and persists its value', () async {
@@ -40,12 +40,12 @@ void main() {
     addTearDown(provider.dispose);
     var notifications = 0;
     provider.addListener(() => notifications++);
-    expect(provider.mode, ThemeMode.light);
-    await provider.setMode(ThemeMode.dark);
     expect(provider.mode, ThemeMode.dark);
-    expect(stored, 'dark');
+    await provider.setMode(ThemeMode.light);
+    expect(provider.mode, ThemeMode.light);
+    expect(stored, 'light');
     expect(notifications, 1);
-    await provider.setMode(ThemeMode.dark);
+    await provider.setMode(ThemeMode.light);
     expect(notifications, 1);
   });
 
@@ -63,9 +63,9 @@ void main() {
     var notifications = 0;
     provider.addListener(() => notifications++);
 
-    await provider.setMode(ThemeMode.light);
+    await provider.setMode(ThemeMode.dark);
 
-    expect(stored, 'light');
+    expect(stored, 'dark');
     expect(writes, 1);
     expect(notifications, 0);
   });
@@ -74,13 +74,13 @@ void main() {
     final light = buildOmiTheme(brightness: Brightness.light);
     final dark = buildOmiTheme(brightness: Brightness.dark);
     expect(light.brightness, Brightness.light);
-    expect(light.scaffoldBackgroundColor, const Color(0xFFF2F2F7));
-    expect(light.colorScheme.primary, Colors.black);
+    expect(light.scaffoldBackgroundColor, const Color(0xFFF3F4F1));
+    expect(light.colorScheme.primary, const Color(0xFF3F6212));
     expect(light.colorScheme.onPrimary, Colors.white);
     expect(light.appBarTheme.systemOverlayStyle, SystemUiOverlayStyle.dark);
     expect(dark.brightness, Brightness.dark);
-    expect(dark.scaffoldBackgroundColor, Colors.black);
-    expect(dark.colorScheme.primary, Colors.white);
+    expect(dark.scaffoldBackgroundColor, const Color(0xFF0A0C0F));
+    expect(dark.colorScheme.primary, const Color(0xFFB6F23A));
     expect(dark.appBarTheme.systemOverlayStyle, SystemUiOverlayStyle.light);
   });
 
@@ -161,7 +161,7 @@ void main() {
     OmiColors.active = OmiPalette.dark;
   });
 
-  test('dark palette is identical to the original token values', () {
+  test('dark palette holds the TTM ink-and-signal values', () {
     const dark = OmiPalette.dark;
     expect([
       dark.surface0,
@@ -181,31 +181,31 @@ void main() {
       dark.danger,
       dark.dangerSurface,
     ], const [
-      Color(0xFF000000),
-      Color(0xFF1C1C1E),
-      Color(0xFF2C2C2E),
-      Color(0xFF3A3A3C),
-      Color(0xFF3C3C43),
-      Color(0xFFFFFFFF),
-      Color(0xFFAEAEB2),
-      Color(0xFF8E8E93),
-      Color(0xFF636366),
-      Color(0xFFFFFFFF),
-      Color(0xFF000000),
-      Color(0xFF30D158),
-      Color(0x2630D158),
-      Color(0xFFFF9F0A),
-      Color(0xFFFF453A),
-      Color(0x26FF453A),
+      Color(0xFF0A0C0F),
+      Color(0xFF11151A),
+      Color(0xFF171D24),
+      Color(0xFF1F2730),
+      Color(0xFF27303A),
+      Color(0xFFE6EDF3),
+      Color(0xFFA3AEBB),
+      Color(0xFF7D8896),
+      Color(0xFF4B5563),
+      Color(0xFFB6F23A),
+      Color(0xFF0A0C0F),
+      Color(0xFF34D399),
+      Color(0x2634D399),
+      Color(0xFFFFB454),
+      Color(0xFFFF6B6B),
+      Color(0x26FF6B6B),
     ]);
   });
 
   test('light controls contrast their parent surfaces while dark fills stay unchanged', () {
-    expect(OmiPalette.dark.chipSurface, const Color(0xFF2C2C2E));
-    expect(OmiPalette.dark.messageSurface, const Color(0xFF1C1C1E));
-    expect(OmiPalette.dark.categorySurface, const Color(0xFF35343B));
-    expect(OmiPalette.dark.conversationCard, const Color(0xFF1F1F25));
-    expect(OmiPalette.dark.sourceBadgeSurface, const Color(0xFF2A2A31));
+    expect(OmiPalette.dark.chipSurface, const Color(0xFF171D24));
+    expect(OmiPalette.dark.messageSurface, const Color(0xFF171D24));
+    expect(OmiPalette.dark.categorySurface, const Color(0xFF1C232B));
+    expect(OmiPalette.dark.conversationCard, const Color(0xFF11151A));
+    expect(OmiPalette.dark.sourceBadgeSurface, const Color(0xFF171D24));
     expect(OmiPalette.light.chipSurface, isNot(OmiPalette.light.surface0));
     expect(OmiPalette.light.messageSurface, isNot(OmiPalette.light.surface1));
     expect(OmiPalette.light.categorySurface, isNot(OmiPalette.light.surface1));

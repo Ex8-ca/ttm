@@ -45,7 +45,7 @@ void main() {
 
     final indicator = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
     expect(indicator.value, closeTo(0.7207, 0.001));
-    expect(_barColor(tester), Colors.white);
+    expect(_barColor(tester), OmiColors.accent);
 
     // No nearly-full warning below 95%.
     expect(find.text('Device nearly full — sync to free space.'), findsNothing);

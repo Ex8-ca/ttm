@@ -272,6 +272,6 @@ void main() {
 
   testWidgets('today gets a day header (hub audit #16)', (tester) async {
     await pump(tester, DateListItem(date: DateTime.now(), isFirst: true));
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('TODAY'), findsOneWidget);
   });
 }

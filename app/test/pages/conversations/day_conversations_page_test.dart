@@ -232,6 +232,9 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('day_load_more')), 200);
+    // The list builds the button a cache-extent before it is on screen: drag it clear of the window's bottom edge so the tap lands.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('day_load_more')));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -239,6 +242,9 @@ void main() {
 
     fetch.ok = false;
     await tester.scrollUntilVisible(find.byKey(const ValueKey('day_load_more')), 200);
+    // The list builds the button a cache-extent before it is on screen: drag it clear of the window's bottom edge so the tap lands.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('day_load_more')));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -271,6 +277,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.byKey(const ValueKey('day_load_more')), 200);
+    // The list builds the button a cache-extent before it is on screen: drag it clear of the window's bottom edge so the tap lands.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('day_load_more')));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -293,6 +302,9 @@ void main() {
 
     fetch.gate = gate;
     await tester.scrollUntilVisible(find.byKey(const ValueKey('day_load_more')), 200);
+    // The list builds the button a cache-extent before it is on screen: drag it clear of the window's bottom edge so the tap lands.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('day_load_more')));
     await tester.pump();
     expect(find.byType(OmiSpinner), findsOneWidget);

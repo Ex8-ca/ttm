@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Omi colour tokens resolve to the selected light or dark appearance.
+/// TTM colour tokens ("ink and signal") resolve to the selected light or dark appearance.
 ///
 /// Surfaces step up from the page: surface0 is the page, surface1 holds cards and sheets,
-/// surface2 holds controls on cards, and surface3 is the selected or pressed fill. The dark
-/// palette retains the original iOS dark greys exactly. The light palette uses the iOS grouped
-/// background (#F2F2F7), white cards, and neutral light greys.
+/// surface2 holds controls on cards, and surface3 is the selected or pressed fill. Dark is the
+/// primary look: near-black ink with one lime signal colour. Light is a warm paper white with a
+/// deep olive accent that keeps text contrast above 7:1.
 ///
-/// Accents and primary actions are neutral: white on black in dark mode, black on white in light mode.
-/// Status colours use the corresponding iOS light and dark system variants.
+/// The accent marks what is live or actionable (primary buttons, selection, progress). Status
+/// colours are kept apart from it: emerald for success, amber for warning, coral for danger.
 ///
 /// `AppStyles` and `ResponsiveHelper` predate these tokens. Do not add new uses of them.
 ///
@@ -64,57 +64,57 @@ class OmiPalette {
   final Color dangerSurface;
 
   static const dark = OmiPalette(
-    surface0: Color(0xFF000000),
-    surface1: Color(0xFF1C1C1E),
-    surface2: Color(0xFF2C2C2E),
-    surface3: Color(0xFF3A3A3C),
-    chipSurface: Color(0xFF2C2C2E),
-    messageSurface: Color(0xFF1C1C1E),
-    categorySurface: Color(0xFF35343B),
-    conversationCard: Color(0xFF1F1F25),
-    sourceBadgeSurface: Color(0xFF2A2A31),
-    border: Color(0xFF3C3C43),
-    textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFFAEAEB2),
-    textTertiary: Color(0xFF8E8E93),
-    textDisabled: Color(0xFF636366),
-    accent: Color(0xFFFFFFFF),
-    onAccent: Color(0xFF000000),
-    success: Color(0xFF30D158),
-    successSurface: Color(0x2630D158),
-    warning: Color(0xFFFF9F0A),
-    danger: Color(0xFFFF453A),
-    dangerSurface: Color(0x26FF453A),
+    surface0: Color(0xFF0A0C0F),
+    surface1: Color(0xFF11151A),
+    surface2: Color(0xFF171D24),
+    surface3: Color(0xFF1F2730),
+    chipSurface: Color(0xFF171D24),
+    messageSurface: Color(0xFF171D24),
+    categorySurface: Color(0xFF1C232B),
+    conversationCard: Color(0xFF11151A),
+    sourceBadgeSurface: Color(0xFF171D24),
+    border: Color(0xFF27303A),
+    textPrimary: Color(0xFFE6EDF3),
+    textSecondary: Color(0xFFA3AEBB),
+    textTertiary: Color(0xFF7D8896),
+    textDisabled: Color(0xFF4B5563),
+    accent: Color(0xFFB6F23A),
+    onAccent: Color(0xFF0A0C0F),
+    success: Color(0xFF34D399),
+    successSurface: Color(0x2634D399),
+    warning: Color(0xFFFFB454),
+    danger: Color(0xFFFF6B6B),
+    dangerSurface: Color(0x26FF6B6B),
   );
 
   static const light = OmiPalette(
-    surface0: Color(0xFFF2F2F7),
+    surface0: Color(0xFFF3F4F1),
     surface1: Color(0xFFFFFFFF),
-    surface2: Color(0xFFE5E5EA),
-    surface3: Color(0xFFD1D1D6),
-    chipSurface: Color(0xFFE5E5EA),
-    messageSurface: Color(0xFFE5E5EA),
-    categorySurface: Color(0xFFF2F2F7),
+    surface2: Color(0xFFEBEDE8),
+    surface3: Color(0xFFDDE0D9),
+    chipSurface: Color(0xFFEBEDE8),
+    messageSurface: Color(0xFFE8EAE4),
+    categorySurface: Color(0xFFEEF0EA),
     conversationCard: Color(0xFFFFFFFF),
-    sourceBadgeSurface: Color(0xFFE5E5EA),
-    border: Color(0xFFC6C6C8),
-    textPrimary: Color(0xFF000000),
-    textSecondary: Color(0x993C3C43),
-    textTertiary: Color(0xFF636366),
-    textDisabled: Color(0xFFAEAEB2),
-    accent: Color(0xFF000000),
+    sourceBadgeSurface: Color(0xFFEBEDE8),
+    border: Color(0xFFD3D7CE),
+    textPrimary: Color(0xFF0E1116),
+    textSecondary: Color(0xFF4B5563),
+    textTertiary: Color(0xFF6B7480),
+    textDisabled: Color(0xFFA9B0B8),
+    accent: Color(0xFF3F6212),
     onAccent: Color(0xFFFFFFFF),
-    success: Color(0xFF34C759),
-    successSurface: Color(0x2634C759),
-    warning: Color(0xFFFF9500),
-    danger: Color(0xFFFF3B30),
-    dangerSurface: Color(0x26FF3B30),
+    success: Color(0xFF15803D),
+    successSurface: Color(0x2615803D),
+    warning: Color(0xFFB45309),
+    danger: Color(0xFFC62828),
+    dangerSurface: Color(0x26C62828),
   );
 }
 
 /// Colors for the resolved appearance. Read during build, after the root updates [active].
 abstract final class OmiColors {
-  static OmiPalette active = OmiPalette.light;
+  static OmiPalette active = OmiPalette.dark;
 
   static OmiPalette forBrightness(Brightness brightness) =>
       brightness == Brightness.dark ? OmiPalette.dark : OmiPalette.light;
@@ -147,6 +147,25 @@ abstract final class OmiColors {
 ///
 /// Every style carries [OmiColors.textPrimary]; override with `copyWith(color: ...)`.
 abstract final class OmiType {
+  /// The two TTM families, bundled in the app (assets/fonts, SIL OFL): Space Grotesk for text, JetBrains Mono for data.
+  static const String sans = 'Space Grotesk';
+  static const String monoFamily = 'JetBrains Mono';
+
+  /// 12 mono — times, durations, counts, small labels. Reads as "data", not prose.
+  static TextStyle get mono =>
+      TextStyle(fontFamily: monoFamily, fontSize: 12, fontWeight: FontWeight.w400, color: OmiColors.textTertiary);
+
+  /// 12 mono in the accent colour — the live/active data point on a row.
+  static TextStyle get monoAccent => mono.copyWith(color: OmiColors.accent, fontWeight: FontWeight.w500);
+
+  /// 11 mono, uppercase-friendly, wide tracking — section labels (TIMELINE, TRANSCRIPT).
+  static TextStyle get label => TextStyle(
+      fontFamily: monoFamily,
+      fontSize: 11,
+      letterSpacing: 1.2,
+      fontWeight: FontWeight.w500,
+      color: OmiColors.textTertiary);
+
   /// 11 — badges, timestamps in dense rows.
   static TextStyle get caption => TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: OmiColors.textPrimary);
 
@@ -169,28 +188,28 @@ abstract final class OmiType {
   static TextStyle get title3 => TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: OmiColors.textPrimary);
 
   /// 24 semibold — in-body page headings (tab roots).
-  static TextStyle get title2 => TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: OmiColors.textPrimary);
+  static TextStyle get title2 => TextStyle(fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: OmiColors.textPrimary);
 
   /// 28 bold — hero headings (onboarding, empty hero).
-  static TextStyle get title1 => TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: OmiColors.textPrimary);
+  static TextStyle get title1 => TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: OmiColors.textPrimary);
 
   /// 34 bold — the largest display text; one per screen at most.
-  static TextStyle get largeTitle => TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: OmiColors.textPrimary);
+  static TextStyle get largeTitle => TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: OmiColors.textPrimary);
 }
 
 /// Corner radii. Pick by the size of the thing being rounded, not by taste.
 abstract final class OmiRadius {
-  /// 8 — chips, tags, small inline fills.
-  static const double sm = 8;
+  /// 4 — chips, tags, small inline fills.
+  static const double sm = 4;
 
-  /// 12 — buttons, text fields, list cards, snack bars.
-  static const double md = 12;
+  /// 6 — buttons, text fields, list cards, snack bars.
+  static const double md = 6;
 
-  /// 16 — grouped settings cards, dialogs, large cards.
-  static const double lg = 16;
+  /// 8 — grouped settings cards, dialogs, large cards.
+  static const double lg = 8;
 
-  /// 24 — bottom sheet top corners, search fields.
-  static const double xl = 24;
+  /// 14 — bottom sheet top corners, search fields.
+  static const double xl = 14;
 
   /// Fully rounded ends (capsules, avatars).
   static const double pill = 999;

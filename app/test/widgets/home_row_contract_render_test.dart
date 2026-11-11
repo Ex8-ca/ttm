@@ -290,8 +290,8 @@ void main() {
     ];
     final boundary = await _pumpHome(tester, items);
 
-    expect(find.text('Today'), findsOneWidget);
-    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('TODAY'), findsOneWidget);
+    expect(find.text('YESTERDAY'), findsOneWidget);
     // Today: one run of three unfinished rows, then the two finished rows.
     expect(find.byKey(_processingKey), findsOneWidget);
     expect(find.textContaining('$_transcribing · 3 recordings'), findsOneWidget);
@@ -526,9 +526,9 @@ void main() {
     final boundary = await _pumpHome(tester, items);
 
     // Nothing recorded today; the list starts at Yesterday and reaches back to Wednesday.
-    expect(find.text('Today'), findsNothing);
-    expect(find.text('Yesterday'), findsOneWidget);
-    expect(find.text(DateFormat('EEE, MMM d').format(wednesday)), findsOneWidget);
+    expect(find.text('TODAY'), findsNothing);
+    expect(find.text('YESTERDAY'), findsOneWidget);
+    expect(find.text(DateFormat('EEE, MMM d').format(wednesday).toUpperCase()), findsOneWidget);
     // The failed empty capture is hidden: no Processing row at all on this Home.
     expect(find.byKey(_processingKey), findsNothing);
     for (final title in [

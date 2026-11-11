@@ -13,6 +13,7 @@ import 'package:omi/providers/capture_provider.dart';
 import 'package:omi/providers/device_provider.dart';
 import 'package:omi/providers/usage_provider.dart';
 import 'package:omi/ui/ui.dart';
+import 'package:omi/env/env.dart';
 
 /// Switching Light/Dark from a page opened on the Settings sheet, then going back, left the sheet on
 /// the old surface under rows and header drawn in the new palette (black sheet behind white rows
@@ -60,6 +61,7 @@ void main() {
       buildSignature: '',
     );
   });
+  setUp(() => Env.overrideApiBaseUrl('http://127.0.0.1:9/'));
   tearDown(() => OmiColors.active = OmiPalette.dark);
 
   Future<AppearanceProvider> pumpApp(WidgetTester tester, {required ThemeMode start, required String open}) async {

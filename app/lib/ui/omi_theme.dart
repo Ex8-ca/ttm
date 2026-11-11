@@ -33,7 +33,7 @@ ThemeData buildOmiTheme({Brightness brightness = Brightness.dark}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: palette.textPrimary),
+      titleTextStyle: TextStyle(fontFamily: OmiType.sans, fontSize: 17, fontWeight: FontWeight.w600, color: palette.textPrimary),
       iconTheme: IconThemeData(color: palette.textPrimary),
       actionsIconTheme: IconThemeData(color: palette.textPrimary),
       systemOverlayStyle: overlay,
@@ -63,8 +63,27 @@ ThemeData buildOmiTheme({Brightness brightness = Brightness.dark}) {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: palette.surface1,
       modalBackgroundColor: palette.surface1,
+      shape: const RoundedRectangleBorder(borderRadius: OmiRadius.sheetTop),
       dragHandleColor: palette.border,
       dragHandleSize: const Size(36, 4),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: _buttonStyle(palette, filled: true)),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: _buttonStyle(palette, filled: true)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: _buttonStyle(palette, filled: false, outlined: true)),
+    textButtonTheme: TextButtonThemeData(style: _buttonStyle(palette, filled: false)),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: palette.surface1,
+      border: OutlineInputBorder(borderRadius: OmiRadius.mdAll, borderSide: BorderSide(color: palette.border)),
+      enabledBorder: OutlineInputBorder(borderRadius: OmiRadius.mdAll, borderSide: BorderSide(color: palette.border)),
+      focusedBorder: OutlineInputBorder(borderRadius: OmiRadius.mdAll, borderSide: BorderSide(color: palette.accent, width: 1.5)),
+    ),
+    dividerTheme: DividerThemeData(color: palette.border, thickness: 1, space: 1),
+    chipTheme: ChipThemeData(
+      backgroundColor: palette.chipSurface,
+      side: BorderSide(color: palette.border),
+      shape: const RoundedRectangleBorder(borderRadius: OmiRadius.smAll),
+      labelStyle: TextStyle(fontFamily: OmiType.sans, fontSize: 13, color: palette.textPrimary),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -79,10 +98,10 @@ ThemeData buildOmiTheme({Brightness brightness = Brightness.dark}) {
       }),
     ),
     textTheme: TextTheme(
-      titleLarge: TextStyle(fontSize: 18, color: palette.textPrimary),
-      titleMedium: TextStyle(fontSize: 16, color: palette.textPrimary),
-      bodyMedium: TextStyle(fontSize: 14, color: palette.textPrimary),
-      labelMedium: TextStyle(fontSize: 12, color: palette.textSecondary),
+      titleLarge: TextStyle(fontFamily: OmiType.sans, fontSize: 18, color: palette.textPrimary),
+      titleMedium: TextStyle(fontFamily: OmiType.sans, fontSize: 16, color: palette.textPrimary),
+      bodyMedium: TextStyle(fontFamily: OmiType.sans, fontSize: 14, color: palette.textPrimary),
+      labelMedium: TextStyle(fontFamily: OmiType.sans, fontSize: 12, color: palette.textSecondary),
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: palette.accent,
@@ -93,6 +112,26 @@ ThemeData buildOmiTheme({Brightness brightness = Brightness.dark}) {
       brightness: brightness,
       primaryColor: palette.accent,
     ),
+  );
+}
+
+/// Buttons are crisp rectangles with the token radius, no shadow: ink on a lime fill for the primary action, a hairline for the rest.
+ButtonStyle _buttonStyle(OmiPalette palette, {required bool filled, bool outlined = false}) {
+  return ButtonStyle(
+    elevation: const WidgetStatePropertyAll(0),
+    shape: const WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: OmiRadius.mdAll)),
+    minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
+    textStyle: WidgetStatePropertyAll(TextStyle(fontFamily: OmiType.sans, fontSize: 15, fontWeight: FontWeight.w600)),
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (!filled) return Colors.transparent;
+      return states.contains(WidgetState.disabled) ? palette.surface3 : palette.accent;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return palette.textDisabled;
+      return filled ? palette.onAccent : palette.textPrimary;
+    }),
+    side: outlined ? WidgetStatePropertyAll(BorderSide(color: palette.border)) : null,
   );
 }
 

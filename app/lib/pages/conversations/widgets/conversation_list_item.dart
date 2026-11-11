@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:omi/utils/platform/platform_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:flutter/services.dart';
 
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -474,20 +475,25 @@ class _ConversationListItemState extends State<ConversationListItem> {
                           key: const ValueKey('conversation_card'),
                           duration: const Duration(milliseconds: 200),
                           width: double.maxFinite,
+                          // Ink and signal: a flat row on the page, separated by a hairline; selection gets the accent frame.
+                          // The decoration stays uniform (a radius and a one-sided border cannot animate into each other),
+                          // so the hairline is its own 1px element below the row.
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? OmiColors.surface3
                                 : (isSelectionMode && !isEligible)
                                     ? OmiColors.surface2
-                                    : OmiColors.surface1,
-                            borderRadius: OmiRadius.xlAll,
-                            border: isSelected
-                                ? Border.all(color: OmiColors.accent, width: 2)
-                                : (isSelectionMode && !isEligible)
-                                    ? Border.all(color: OmiColors.border, width: 1)
-                                    : null,
+                                    : OmiColors.surface0,
+                            borderRadius: isSelected ? OmiRadius.smAll : null,
+                            border: isSelected ? Border.all(color: OmiColors.accent, width: 1.5) : null,
                           ),
-                          child: ClipRRect(borderRadius: OmiRadius.xlAll, child: _buildCardContent(context, onTap)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClipRRect(borderRadius: OmiRadius.smAll, child: _buildCardContent(context, onTap)),
+                              Container(height: 1, color: isSelected ? Colors.transparent : OmiColors.border),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -510,14 +516,14 @@ class _ConversationListItemState extends State<ConversationListItem> {
   EdgeInsets get _cardPadding {
     if (widget.inLockedRun || widget.embedded) return EdgeInsets.zero;
     final side = widget.isFromOnboarding ? 0.0 : 16.0;
-    return EdgeInsets.only(top: 8, left: side, right: side);
+    return EdgeInsets.only(left: side, right: side);
   }
 
-  static TextStyle get _metaStyle => TextStyle(color: OmiColors.textTertiary, fontSize: 14);
+  static TextStyle get _metaStyle => OmiType.mono;
 
   Widget _buildCardContent(BuildContext context, Future<void> Function() onTap) {
     final content = Padding(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 14),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 2, vertical: 14),
       child: _buildMobileLayout(context),
     );
     // A run frosts its rows together under one action.
@@ -541,12 +547,7 @@ class _ConversationListItemState extends State<ConversationListItem> {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                OmiDateFormat.of(context).time(widget.conversation.startedAt ?? widget.conversation.createdAt),
-                style: _metaStyle,
-                maxLines: 1,
-              ),
-              if (duration.isNotEmpty) Text('• $duration', style: _metaStyle, maxLines: 1),
+              if (duration.isNotEmpty) Text(duration, style: _metaStyle, maxLines: 1),
               if (_hasLinkedTasks)
                 Semantics(
                   key: const ValueKey('conversation_has_tasks'),
@@ -595,28 +596,27 @@ class _ConversationListItemState extends State<ConversationListItem> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!discarded)
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: OmiColors.surface2, borderRadius: OmiRadius.mdAll),
-                    alignment: Alignment.center,
-                    child: Text(
-                      widget.conversation.structured.getEmoji(),
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                if (!discarded) const SizedBox(width: 12),
+                _TimeColumn(time: widget.conversation.startedAt ?? widget.conversation.createdAt),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         conversationRowTitle(context, widget.conversation),
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: OmiType.callout.copyWith(fontWeight: FontWeight.w500),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      if (_rowSummary().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          _rowSummary(),
+                          style: OmiType.footnote.copyWith(color: OmiColors.textSecondary, height: 1.3),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                       if (discardedSnippet.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -669,6 +669,15 @@ class _ConversationListItemState extends State<ConversationListItem> {
         ),
       ],
     );
+  }
+
+  /// One line under the title: the summary, unless it only repeats the title or the row shows a snippet instead.
+  String _rowSummary() {
+    final c = widget.conversation;
+    if (c.discarded || c.processingDeferred) return '';
+    final text = c.structured.overview.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final title = conversationRowTitle(context, c).trim();
+    return text.isEmpty || text.toLowerCase() == title.toLowerCase() ? '' : text;
   }
 
   List<String> get _captureSources => CaptureGroupPresentation.distinctSources(widget.conversation);
@@ -1006,6 +1015,27 @@ class LockedConversationRun extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// The row's leading column: the start time in mono, accent coloured, with AM/PM small beneath on a 12-hour clock.
+class _TimeColumn extends StatelessWidget {
+  const _TimeColumn({required this.time});
+  final DateTime time;
+
+  @override
+  Widget build(BuildContext context) {
+    final twentyFour = MediaQuery.alwaysUse24HourFormatOf(context);
+    final local = time.toLocal();
+    final hm = twentyFour ? DateFormat.Hm().format(local) : DateFormat('h:mm').format(local);
+    return SizedBox(
+      width: 44,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(hm, style: OmiType.monoAccent.copyWith(fontSize: 13)),
+        if (!twentyFour) Text(DateFormat('a').format(local), style: OmiType.mono.copyWith(fontSize: 10)),
+      ]),
     );
   }
 }

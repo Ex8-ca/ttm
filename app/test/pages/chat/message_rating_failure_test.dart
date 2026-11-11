@@ -8,10 +8,10 @@ import 'package:omi/ui/omi_tokens.dart';
 
 Finder faIcon(FaIconData icon) => find.byWidgetPredicate((w) => w is FaIcon && w.icon?.codePoint == icon.codePoint);
 
-bool thumbsUpLit(WidgetTester tester) => tester.widget<FaIcon>(faIcon(FontAwesomeIcons.thumbsUp)).color == Colors.white;
+bool thumbsUpLit(WidgetTester tester) => tester.widget<FaIcon>(faIcon(FontAwesomeIcons.thumbsUp)).color == OmiColors.textPrimary;
 
 bool thumbsDownLit(WidgetTester tester) =>
-    tester.widget<FaIcon>(faIcon(FontAwesomeIcons.thumbsDown)).color == Colors.white;
+    tester.widget<FaIcon>(faIcon(FontAwesomeIcons.thumbsDown)).color == OmiColors.textPrimary;
 
 void main() {
   // These assertions describe the dark appearance; the app now starts light by default.

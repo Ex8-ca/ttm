@@ -95,7 +95,7 @@ class SharedPreferencesUtil {
   static const String appearanceModeKey = 'appearanceMode';
   static const String appearanceDefaultMigrationKey = 'appearanceDefaultMigration';
 
-  String get appearanceMode => getString(appearanceModeKey, defaultValue: 'light');
+  String get appearanceMode => getString(appearanceModeKey, defaultValue: 'dark');
 
   Future<void> setAppearanceMode(String mode) async {
     final prefs = _preferences ?? await SharedPreferences.getInstance();
@@ -137,22 +137,21 @@ class SharedPreferencesUtil {
     await _syncNativeAuthToken(_authTokenCache);
   }
 
-  /// Pin Light for everyone who never chose an appearance by hand. The Oct 4 2026
-  /// upgrade (#20355) gave existing installs System, so phones in dark mode opened a
-  /// dark Omi without anyone asking for it; that migrated value is flipped to Light
-  /// once. The migration marker is only ever written here, so a stored System whose
-  /// marker still says System came from the migration, not from Settings. Explicit
-  /// Dark, and System chosen after a Light default, are kept.
+  /// Pin Dark (TTM's default look) for everyone who never chose an appearance by hand. Two earlier defaults were never a choice and
+  /// move to Dark once: the System the Oct 2026 upgrade handed out, and the Light this migration used to pin (both are recognisable
+  /// by the migration marker still holding that value). Explicit choices, including a Light picked in Settings later, are kept.
+  /// The marker is only ever written here, so a stored value whose marker still names it came from a migration, not from Settings.
   static Future<void> _migrateAppearanceDefault() async {
     final prefs = _preferences!;
     final savedDefault = prefs.get(appearanceDefaultMigrationKey);
     if (prefs.containsKey(appearanceModeKey)) {
-      if (prefs.get(appearanceModeKey) == 'system' && savedDefault == 'system') {
-        await _persistAppearanceDecision(prefs, 'light', savedDefault: savedDefault);
+      final stored = prefs.get(appearanceModeKey);
+      if ((stored == 'system' && savedDefault == 'system') || (stored == 'light' && savedDefault == 'light')) {
+        await _persistAppearanceDecision(prefs, 'dark', savedDefault: savedDefault);
       }
       return;
     }
-    await _persistAppearanceDecision(prefs, 'light', savedDefault: savedDefault);
+    await _persistAppearanceDecision(prefs, 'dark', savedDefault: savedDefault);
   }
 
   /// Save the decision before attempting the appearance write. Later startup

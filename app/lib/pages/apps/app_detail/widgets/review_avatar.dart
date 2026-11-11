@@ -61,7 +61,8 @@ class ReviewAvatar extends StatelessWidget {
   // foreground from the background's luminance when no override is given.
   Color get _foreground {
     if (foregroundColor != null) return foregroundColor!;
-    return _background.computeLuminance() > 0.5 ? OmiColors.surface1 : OmiColors.textPrimary;
+    // White on the dark avatar colours in every theme: the circle's own palette, not the page palette, decides contrast.
+    return _background.computeLuminance() > 0.5 ? OmiColors.surface1 : Colors.white; // omi-ux-allow: color-literal -- fixed white on the avatar palette
   }
 
   @override

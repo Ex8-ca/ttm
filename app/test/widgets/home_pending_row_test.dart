@@ -551,8 +551,8 @@ void main() {
     }
 
     final recapsRow = find.byType(HomeDailyRecaps);
-    final today = find.text('Today');
-    final yesterday = find.text('Yesterday');
+    final today = find.text('TODAY');
+    final yesterday = find.text('YESTERDAY');
 
     final cases = <String, SyncProvider>{
       'idle': _FakeSync(),

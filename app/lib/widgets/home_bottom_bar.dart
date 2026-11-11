@@ -97,21 +97,25 @@ class HomeAskAnythingButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: kHomeChatBarHeight,
-          alignment: Alignment.center,
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           decoration: BoxDecoration(
             color: OmiColors.surface1,
-            borderRadius: OmiRadius.pillAll,
+            borderRadius: OmiRadius.mdAll,
             border: Border.all(color: OmiColors.border, width: 1),
           ),
-          child: Text(
-            label,
-            style: OmiType.subhead.copyWith(
-              color: OmiColors.textPrimary,
-              fontWeight: FontWeight.w500,
+          // A prompt line: the lime caret, then the invitation in mono.
+          child: Row(children: [
+            Text('>', style: OmiType.monoAccent.copyWith(fontSize: 16)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label.toLowerCase(),
+                style: OmiType.mono.copyWith(fontSize: 14, color: OmiColors.textSecondary),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-          ),
+          ]),
         ),
       ),
     );

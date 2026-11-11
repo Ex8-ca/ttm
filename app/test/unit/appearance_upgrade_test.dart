@@ -15,11 +15,11 @@ void main() {
 
   tearDown(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-  test('fresh install stays Light after onboarding and subsequent launches', () async {
+  test('fresh install stays Dark after onboarding and subsequent launches', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await SharedPreferencesUtil.init();
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(SharedPreferencesUtil.appearanceModeKey), 'light');
+    expect(prefs.getString(SharedPreferencesUtil.appearanceModeKey), 'dark');
 
     await prefs.setBool('onboardingCompleted', true);
     await prefs.setString('lastKnownAppVersion', '1.0.553+1000');
@@ -27,10 +27,10 @@ void main() {
     await prefs.reload();
     await SharedPreferencesUtil.init();
 
-    expect(SharedPreferencesUtil().appearanceMode, 'light');
+    expect(SharedPreferencesUtil().appearanceMode, 'dark');
   });
 
-  test('fresh Light default survives sign out without being mistaken for a legacy install', () async {
+  test('fresh Dark default survives sign out without being mistaken for a legacy install', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await SharedPreferencesUtil.init();
     final prefs = await SharedPreferences.getInstance();
@@ -41,10 +41,10 @@ void main() {
     await prefs.reload();
     expect(prefs.getBool('onboardingCompleted'), isNull);
     expect(prefs.getString('lastKnownAppVersion'), isNotEmpty);
-    expect(prefs.getString(SharedPreferencesUtil.appearanceModeKey), 'light');
+    expect(prefs.getString(SharedPreferencesUtil.appearanceModeKey), 'dark');
     await SharedPreferencesUtil.init();
 
-    expect(SharedPreferencesUtil().appearanceMode, 'light');
+    expect(SharedPreferencesUtil().appearanceMode, 'dark');
   });
 
   for (final previousInstall in <String, Map<String, Object>>{
@@ -55,18 +55,18 @@ void main() {
     },
     'previous successful boot before onboarding': {BootRecovery.schemaKey: BootRecovery.schemaVersion},
   }.entries) {
-    test('${previousInstall.key} without an appearance choice gets Light across launches', () async {
+    test('${previousInstall.key} without an appearance choice gets Dark across launches', () async {
       SharedPreferences.setMockInitialValues(previousInstall.value);
       await SharedPreferencesUtil.init();
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(SharedPreferencesUtil.appearanceModeKey), 'light');
+      expect(prefs.getString(SharedPreferencesUtil.appearanceModeKey), 'dark');
 
       await prefs.reload();
       await SharedPreferencesUtil.init();
       final provider = AppearanceProvider();
       addTearDown(provider.dispose);
-      expect(provider.mode, ThemeMode.light);
-      expect(resolveAppearanceBrightness(provider.mode, Brightness.dark), Brightness.light);
+      expect(provider.mode, ThemeMode.dark);
+      expect(resolveAppearanceBrightness(provider.mode, Brightness.dark), Brightness.dark);
     });
   }
 
@@ -84,7 +84,27 @@ void main() {
     });
   }
 
-  test('System handed out by the Oct 2026 upgrade flips to Light once; a later explicit System stays', () async {
+  test('the Light that the previous default migration pinned moves to Dark once; a Light picked afterwards stays', () async {
+    // Marker 'light' + stored 'light' = written by the old migration, never chosen.
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'onboardingCompleted': true,
+      SharedPreferencesUtil.appearanceModeKey: 'light',
+      SharedPreferencesUtil.appearanceDefaultMigrationKey: 'light',
+    });
+    await SharedPreferencesUtil.init();
+    final prefs = await SharedPreferences.getInstance();
+    expect(SharedPreferencesUtil().appearanceMode, 'dark');
+    expect(prefs.getString(SharedPreferencesUtil.appearanceDefaultMigrationKey), 'dark');
+
+    // The person now picks Light in Settings: the marker no longer says 'light', so every later launch keeps it.
+    await SharedPreferencesUtil().setAppearanceMode('light');
+    await prefs.reload();
+    await SharedPreferencesUtil.init();
+    await SharedPreferencesUtil.init();
+    expect(SharedPreferencesUtil().appearanceMode, 'light');
+  });
+
+  test('System handed out by the Oct 2026 upgrade flips to Dark once; a later explicit System stays', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'onboardingCompleted': true,
       SharedPreferencesUtil.appearanceModeKey: 'system',
@@ -92,8 +112,8 @@ void main() {
     });
     await SharedPreferencesUtil.init();
     final prefs = await SharedPreferences.getInstance();
-    expect(SharedPreferencesUtil().appearanceMode, 'light');
-    expect(prefs.getString(SharedPreferencesUtil.appearanceDefaultMigrationKey), 'light');
+    expect(SharedPreferencesUtil().appearanceMode, 'dark');
+    expect(prefs.getString(SharedPreferencesUtil.appearanceDefaultMigrationKey), 'dark');
 
     final provider = AppearanceProvider();
     addTearDown(provider.dispose);
@@ -127,18 +147,18 @@ void main() {
     });
     await SharedPreferencesUtil.init();
 
-    expect(SharedPreferencesUtil().appearanceMode, 'light');
+    expect(SharedPreferencesUtil().appearanceMode, 'dark');
   });
 
   for (final badValue in <Object>['unexpected', 123]) {
-    test('invalid appearance $badValue retains the Light fallback across launches', () async {
+    test('invalid appearance $badValue retains the Dark fallback across launches', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'onboardingCompleted': true,
         SharedPreferencesUtil.appearanceModeKey: badValue,
         SharedPreferencesUtil.appearanceDefaultMigrationKey: 'system',
       });
       await SharedPreferencesUtil.init();
-      expect(AppearanceProvider.parse(SharedPreferencesUtil().appearanceMode), ThemeMode.light);
+      expect(AppearanceProvider.parse(SharedPreferencesUtil().appearanceMode), ThemeMode.dark);
       final prefs = await SharedPreferences.getInstance();
       if (badValue is! String) {
         expect(prefs.getKeys().any((key) => key.startsWith('appearanceMode.corrupt-')), isTrue);
@@ -146,7 +166,7 @@ void main() {
       await prefs.reload();
       await SharedPreferencesUtil.init();
 
-      expect(AppearanceProvider.parse(SharedPreferencesUtil().appearanceMode), ThemeMode.light);
+      expect(AppearanceProvider.parse(SharedPreferencesUtil().appearanceMode), ThemeMode.dark);
     });
   }
 
@@ -160,26 +180,26 @@ void main() {
         });
         await SharedPreferencesUtil.init();
 
-        expect(SharedPreferencesUtil().appearanceMode, 'light');
+        expect(SharedPreferencesUtil().appearanceMode, 'dark');
       });
     }
   }
 
   for (final throwsOnWrite in <bool>[false, true]) {
-    test('failed migration ${throwsOnWrite ? 'exception' : 'result'} keeps Light and retries', () async {
+    test('failed migration ${throwsOnWrite ? 'exception' : 'result'} keeps Dark and retries', () async {
       final store = _AppearancePreferencesStore(throwsOnWrite: throwsOnWrite);
       SharedPreferences.resetStatic();
       SharedPreferencesStorePlatform.instance = store;
       await SharedPreferencesUtil.init();
 
-      expect(SharedPreferencesUtil().appearanceMode, 'light');
+      expect(SharedPreferencesUtil().appearanceMode, 'dark');
       expect(store.data.containsKey('flutter.appearanceMode'), isFalse);
 
       store.failAppearanceWrite = false;
       SharedPreferences.resetStatic();
       await SharedPreferencesUtil.init();
 
-      expect(store.data['flutter.appearanceMode'], 'light');
+      expect(store.data['flutter.appearanceMode'], 'dark');
       expect(store.appearanceWrites, 2);
     });
 
@@ -187,17 +207,17 @@ void main() {
       'fresh install': {},
       'quarantined appearance': {'onboardingCompleted': true, SharedPreferencesUtil.appearanceModeKey: 123},
     }.entries) {
-      test('${initialValues.key} keeps Light after a failed ${throwsOnWrite ? 'throwing' : 'false'} write', () async {
+      test('${initialValues.key} keeps Dark after a failed ${throwsOnWrite ? 'throwing' : 'false'} write', () async {
         final store = _AppearancePreferencesStore(throwsOnWrite: throwsOnWrite, initialValues: initialValues.value);
         SharedPreferences.resetStatic();
         SharedPreferencesStorePlatform.instance = store;
         await SharedPreferencesUtil.init();
         final prefs = await SharedPreferences.getInstance();
 
-        expect(SharedPreferencesUtil().appearanceMode, 'light');
+        expect(SharedPreferencesUtil().appearanceMode, 'dark');
         expect(store.data.containsKey('flutter.appearanceMode'), isFalse);
         // These are written later in a successful first boot. None should turn
-        // a retry of the original Light decision into an upgrade to System.
+        // a retry of the original Dark decision into an upgrade to System.
         await BootRecovery(prefs).fullBootSucceeded();
         await prefs.setBool('onboardingCompleted', true);
         await prefs.setString('lastKnownAppVersion', '1.0.553+1000');
@@ -206,12 +226,12 @@ void main() {
         SharedPreferences.resetStatic();
         await SharedPreferencesUtil.init();
 
-        expect(store.data['flutter.appearanceMode'], 'light');
-        expect(SharedPreferencesUtil().appearanceMode, 'light');
+        expect(store.data['flutter.appearanceMode'], 'dark');
+        expect(SharedPreferencesUtil().appearanceMode, 'dark');
       });
     }
 
-    test('pending Light decision survives sign out after a failed ${throwsOnWrite ? 'throwing' : 'false'} write',
+    test('pending Dark decision survives sign out after a failed ${throwsOnWrite ? 'throwing' : 'false'} write',
         () async {
       final store = _AppearancePreferencesStore(throwsOnWrite: throwsOnWrite, initialValues: {});
       SharedPreferences.resetStatic();
@@ -227,14 +247,14 @@ void main() {
       } else {
         await clearPreferencesForSignOut();
       }
-      expect(store.data['flutter.${SharedPreferencesUtil.appearanceDefaultMigrationKey}'], 'light');
+      expect(store.data['flutter.${SharedPreferencesUtil.appearanceDefaultMigrationKey}'], 'dark');
       expect(store.data.containsKey('flutter.appearanceMode'), isFalse);
 
       store.failAppearanceWrite = false;
       SharedPreferences.resetStatic();
       await SharedPreferencesUtil.init();
 
-      expect(store.data['flutter.appearanceMode'], 'light');
+      expect(store.data['flutter.appearanceMode'], 'dark');
     });
 
     test('failed decision ${throwsOnWrite ? 'exception' : 'result'} still attempts and saves appearance', () async {
@@ -251,11 +271,11 @@ void main() {
       await BootRecovery(prefs).fullBootSucceeded();
 
       expect(store.data.containsKey('flutter.${SharedPreferencesUtil.appearanceDefaultMigrationKey}'), isFalse);
-      expect(store.data['flutter.appearanceMode'], 'light');
+      expect(store.data['flutter.appearanceMode'], 'dark');
       SharedPreferences.resetStatic();
       await SharedPreferencesUtil.init();
 
-      expect(SharedPreferencesUtil().appearanceMode, 'light');
+      expect(SharedPreferencesUtil().appearanceMode, 'dark');
     });
 
     test('failure of both ${throwsOnWrite ? 'throwing' : 'false'} writes leaves this boot usable', () async {
@@ -268,7 +288,7 @@ void main() {
       SharedPreferencesStorePlatform.instance = store;
       await SharedPreferencesUtil.init();
 
-      expect(SharedPreferencesUtil().appearanceMode, 'light');
+      expect(SharedPreferencesUtil().appearanceMode, 'dark');
       expect(store.data.containsKey('flutter.${SharedPreferencesUtil.appearanceDefaultMigrationKey}'), isFalse);
       expect(store.data.containsKey('flutter.appearanceMode'), isFalse);
       expect(store.appearanceWrites, 1);

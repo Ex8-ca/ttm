@@ -33,7 +33,7 @@ Widget _buildHarness({required Widget child, Brightness brightness = Brightness.
 }
 
 void main() {
-  testWidgets('HomeAskAnythingButton displays centered localized label and invokes callback on tap', (tester) async {
+  testWidgets('HomeAskAnythingButton shows the localized label as a prompt line and invokes callback on tap', (tester) async {
     var tapped = false;
     await tester.pumpWidget(
       _buildHarness(
@@ -46,13 +46,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Verify localized label "Ask anything" is present
-    final textFinder = find.text('Ask anything');
+    // The localized label is shown as a prompt line: lowercase, mono, after a lime caret (ink-and-signal look).
+    final textFinder = find.text('ask anything');
     expect(textFinder, findsOneWidget);
-
-    // Verify text is centered
-    final textWidget = tester.widget<Text>(textFinder);
-    expect(textWidget.textAlign, TextAlign.center);
+    expect(find.text('>'), findsOneWidget);
+    expect(tester.widget<Text>(textFinder).style!.fontFamily, 'JetBrains Mono');
 
     // Verify no microphone or chat icon is rendered inside the button
     expect(find.byType(FaIcon), findsNothing);
@@ -72,7 +70,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ask anything'), findsOneWidget);
+    expect(find.text('ask anything'), findsOneWidget);
     expect(find.byType(FaIcon), findsNothing);
     expect(tester.takeException(), isNull);
   });

@@ -214,7 +214,28 @@ flutter:
     enable-swift-package-manager: false
   generate: true
   uses-material-design: true
+  fonts:
+    - family: Space Grotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/SpaceGrotesk-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SpaceGrotesk-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SpaceGrotesk-Bold.ttf
+          weight: 700
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
   assets:
+    - assets/fonts/OFL-SpaceGrotesk.txt
+    - assets/fonts/OFL-JetBrainsMono.txt
     - assets/models/silero_vad.onnx
     - assets/images/stars.png
     - assets/images/herologo.png
@@ -229,7 +250,7 @@ flutter_native_splash:
   background_image: "assets/images/splash.png"
   android_12:
     image: assets/images/splash_icon.png
-    color: "#000000" # TODO: improve hero banner on android12
+    color: "#0A0C0F" # ink: matches the dark palette surface0
 
   android: true
   ios: true

@@ -5,9 +5,11 @@ Everything here is drawn from scratch (no upstream artwork is reused)."""
 import os, glob
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-BG = (17, 17, 20, 255)
-WHITE = (255, 255, 255, 255)
-TEAL = (45, 212, 191, 255)
+# TTM "ink and signal": near-black ink, one lime signal colour (matches lib/ui/omi_tokens.dart dark palette).
+BG = (10, 12, 15, 255)
+WHITE = (230, 237, 243, 255)
+LIME = (182, 242, 58, 255)
+TEAL = LIME  # legacy name kept for the callers below
 SS = 4  # supersample
 FONT = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf") if os.path.exists(f)), None)
@@ -21,7 +23,7 @@ def _down(im, w, h):
     return im.resize((w, h), Image.LANCZOS)
 
 
-def mark(w, h, fg=WHITE, bar=TEAL, bars_cut=False, scale=0.62):
+def mark(w, h, fg=LIME, bar=None, bars_cut=False, scale=0.62):
     """Speech bubble with three sound bars. Centered in a w x h transparent canvas."""
     im = _ss(w, h)
     d = ImageDraw.Draw(im)

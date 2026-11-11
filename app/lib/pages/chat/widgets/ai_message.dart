@@ -607,8 +607,11 @@ class _NormalMessageWidgetState extends State<NormalMessageWidget> {
         //     : const SizedBox.shrink(),
         widget.messageText.isEmpty
             ? const SizedBox.shrink()
-            : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            : Container(
+                // Ink and signal: the assistant speaks behind a lime rule instead of in a bubble.
+                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                padding: const EdgeInsets.only(left: 12),
+                decoration: BoxDecoration(border: Border(left: BorderSide(color: OmiColors.accent, width: 2))),
                 child: Builder(
                   builder: (context) {
                     String? selectedText;
@@ -755,21 +758,26 @@ class _MemoriesMessageWidgetState extends State<MemoriesMessageWidget> {
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [SizedBox(width: 4), TypingIndicator(), Spacer()],
                   )
-                : Builder(
-                    builder: (context) {
-                      String? selectedText;
-                      return SelectionArea(
-                        onSelectionChanged: (SelectedContent? selectedContent) {
-                          selectedText = selectedContent?.plainText;
-                        },
-                        contextMenuBuilder: (context, selectableRegionState) {
-                          return omiSelectionMenuBuilder(context, selectableRegionState, (text) {
-                            widget.onAskOmi?.call(text);
-                          }, selectedText: selectedText);
-                        },
-                        child: getMarkdownWidget(context, widget.messageText, onAskOmi: widget.onAskOmi),
-                      );
-                    },
+                : Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.only(left: 12),
+                    decoration: BoxDecoration(border: Border(left: BorderSide(color: OmiColors.accent, width: 2))),
+                    child: Builder(
+                      builder: (context) {
+                        String? selectedText;
+                        return SelectionArea(
+                          onSelectionChanged: (SelectedContent? selectedContent) {
+                            selectedText = selectedContent?.plainText;
+                          },
+                          contextMenuBuilder: (context, selectableRegionState) {
+                            return omiSelectionMenuBuilder(context, selectableRegionState, (text) {
+                              widget.onAskOmi?.call(text);
+                            }, selectedText: selectedText);
+                          },
+                          child: getMarkdownWidget(context, widget.messageText, onAskOmi: widget.onAskOmi),
+                        );
+                      },
+                    ),
                   ),
         if (widget.messageText.isNotEmpty && widget.messageText != '…' && !widget.showTypingIndicator)
           MessageActionBar(
