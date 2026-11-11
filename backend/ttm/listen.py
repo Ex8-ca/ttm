@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import numpy as np
 from fastapi import WebSocket, WebSocketDisconnect
 
-from . import audio, daily, db, providers, speakers
+from . import audio, daily, db, people, providers, speakers
 from .auth import ws_uid
 from .config import settings
 
@@ -44,6 +44,7 @@ class Session:
         self.vad = make_vad()
         self.queue: asyncio.Queue = asyncio.Queue()
         self.segments: list[dict] = []
+        self.embs: dict = {}      # segment id -> voice embedding, kept until the conversation is stored
         self.conv_t0 = None                  # stream-time (s) of the first segment in the current conversation
         self.conv_wall0 = None
         self.last_speech_wall = 0.0
@@ -95,20 +96,22 @@ class Session:
                 continue
             if not text:
                 continue
-            name, _score = (None, 0.0)
+            name, _score, emb = (None, 0.0, None)
             if speakers.available():
-                name, _score = await asyncio.to_thread(speakers.identify, x)
+                name, _score, emb = await asyncio.to_thread(speakers.identify_emb, x)
             if self.conv_t0 is None:
                 self.conv_t0, self.conv_wall0 = start, self.session_wall0 + start
             seg = {
                 "id": str(uuid.uuid4()), "text": text,
                 "speaker": "SPEAKER_00", "speaker_id": 0,
-                "is_user": (name == settings.user_voice) if speakers.available() else True,
+                "is_user": (name == people.user_voice_id(self.uid)) if speakers.available() else True,
                 "start": round(start - self.conv_t0, 2), "end": round(start - self.conv_t0 + x.size / 16000.0, 2),
                 "translations": [], "speech_profile_processed": True, "stt_provider": "ttm",
             }
-            if name:
+            if name and name != people.user_voice_id(self.uid):
                 seg["person_id"] = name
+            if emb is not None:
+                self.embs[seg["id"]] = emb
             self.segments.append(seg)
             self.last_speech_wall = time.time()
             await self.send([seg])
@@ -123,6 +126,7 @@ class Session:
     async def finalize(self):
         segs, wall0 = self.segments, self.conv_wall0 or time.time()
         self.segments, self.conv_t0, self.conv_wall0 = [], None, None
+        embs = {s["id"]: self.embs.pop(s["id"]) for s in segs if s["id"] in self.embs}
         if not segs:
             return
         names = {}
@@ -150,6 +154,8 @@ class Session:
         except Exception as e:
             log.warning("immediate summary skipped: %s", e)
         db.conv_put(self.uid, conv)
+        if embs:
+            db.emb_put_many(self.uid, embs)
         log.info("conversation %s stored (%d segments)", conv["id"], len(segs))
         await self.send({"type": "memory_created", "memory": conv, "messages": []})
 

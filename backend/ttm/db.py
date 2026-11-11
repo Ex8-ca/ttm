@@ -25,6 +25,7 @@ def conn():
             CREATE TABLE IF NOT EXISTS daily_summaries(
               id TEXT PRIMARY KEY, uid TEXT NOT NULL, date TEXT NOT NULL, json TEXT NOT NULL, UNIQUE(uid,date));
             CREATE TABLE IF NOT EXISTS kv(uid TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY(uid,k));
+            CREATE TABLE IF NOT EXISTS seg_emb(uid TEXT NOT NULL, seg_id TEXT NOT NULL, emb BLOB NOT NULL, PRIMARY KEY(uid,seg_id));
             """
         )
     return _conn
@@ -74,7 +75,29 @@ def conv_list(uid, limit=50, offset=0, include_discarded=False):
     return [json.loads(r["json"]) for r in rows]
 
 
+def emb_put_many(uid, items):
+    """items: {seg_id: float32 vector}. Voice embeddings of transcribed segments (biometric; used to learn labelled voices)."""
+    import numpy as np
+    with tx() as c:
+        c.executemany("INSERT OR REPLACE INTO seg_emb(uid,seg_id,emb) VALUES(?,?,?)", [(uid, k, np.asarray(v, dtype=np.float32).tobytes()) for k, v in items.items()])
+
+
+def emb_get(uid, seg_ids):
+    import numpy as np
+    out = {}
+    with _lock:
+        for i in range(0, len(seg_ids), 500):
+            part = seg_ids[i:i + 500]
+            rows = conn().execute(f"SELECT seg_id, emb FROM seg_emb WHERE uid=? AND seg_id IN ({','.join('?' * len(part))})", [uid, *part]).fetchall()
+            out.update({r["seg_id"]: np.frombuffer(r["emb"], dtype=np.float32) for r in rows})
+    return out
+
+
 def conv_delete(uid, cid):
+    conv = conv_get(uid, cid)
+    if conv:
+        with tx() as c:
+            c.executemany("DELETE FROM seg_emb WHERE uid=? AND seg_id=?", [(uid, s["id"]) for s in conv.get("transcript_segments", [])])
     with tx() as c:
         return c.execute("DELETE FROM conversations WHERE id=? AND uid=?", (cid, uid)).rowcount > 0
 

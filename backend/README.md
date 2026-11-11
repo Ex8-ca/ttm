@@ -32,6 +32,20 @@ In the app: **Settings → Server**, enter `http://<tailnet-or-LAN-address>:8794
 The summary prompt is a plain file: `ttm/templates/summary.md`. Override it by placing a file with the same name in
 `$TTM_DATA_DIR/templates/` (mounted at `./data/templates/`). It must make the model return the JSON object described in it.
 
+## Voices: who is talking
+
+* **Your voice:** Settings -> Recording & Transcription -> Voice Profile. The app records a sample (at least ~10 s of speech) and uploads it;
+  the server turns it into a voiceprint and discards the audio. Segments that match are marked as you. Re-recording replaces it
+  (the previous print is kept as `<id>.npy.bak`).
+* **Other people:** Identifying Others. Create a person, then label segments in a conversation with their name; the server learns that
+  voice from the labelled segments (weighted by seconds of speech) and names them automatically in later conversations. A person is
+  "ready" after about 20 s of labelled speech. Delete a person to delete their voiceprint.
+* **Where it lives:** voiceprints are `<id>.npy` in `TTM_VOICES_DIR`; each transcribed segment's embedding is kept in the database
+  (table `seg_emb`) so labelling can learn from it. Both are biometric data: never logged, never sent to the app, deleted with the
+  person / conversation. Needs `TTM_SPEAKERS=1` + a speaker model, and `ffmpeg`.
+* **Limits:** one shared voice folder per server (fine for one household; multi-user needs per-user folders). Spoken replies
+  (Voice Response) are not built yet.
+
 ## Summaries
 
 * **Right after a conversation ends** (silence for `conversation_timeout`, default 120 s) the configured model writes its title,

@@ -49,6 +49,18 @@ def embed(x: np.ndarray) -> np.ndarray:
     return e / (np.linalg.norm(e) + 1e-9)
 
 
+def identify_emb(x: np.ndarray):
+    """-> (enrolled name or None, score, embedding or None). Embeds even when nobody is enrolled yet, so voices can be learned later."""
+    if not available() or x.size < 12800:
+        return None, 0.0, None
+    _reload_voices()
+    e = embed(x)
+    if not _voices:
+        return None, 0.0, e
+    name, score = max(((n, float(e @ v)) for n, v in _voices.items()), key=lambda t: t[1])
+    return ((name, score) if score >= settings.speaker_threshold else (None, score)) + (e,)
+
+
 def identify(x: np.ndarray) -> tuple[str | None, float]:
     """-> (enrolled name or None, score). Needs >= 0.8 s of speech to be meaningful."""
     if not available() or x.size < 12800:

@@ -10,13 +10,14 @@ from pathlib import Path
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from . import daily, db, listen, providers, speakers
+from . import daily, db, listen, providers, speakers, voice_routes
 from .auth import uid_from_headers
 from .config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 HERE = Path(__file__).parent
 app = FastAPI(title="TTM backend", version="0.1.0")
+app.include_router(voice_routes.router)     # before the catch-all, so these win over contract replies
 
 @app.on_event("startup")
 async def _startup():
@@ -107,16 +108,6 @@ async def lang_patch(request: Request):
     except Exception:
         pass
     return {"status": "ok", "single_language_mode": False}
-
-
-@app.get("/v1/users/people")
-async def people(request: Request):
-    # enrolled voices appear as people so segments can reference them via person_id
-    out = []
-    if settings.voices_dir.exists():
-        for p in sorted(settings.voices_dir.glob("*.npy")):
-            out.append({"id": p.stem, "name": p.stem.capitalize()})
-    return out
 
 
 # ---- conversations ----
