@@ -27,7 +27,7 @@ ServerMessage _message(String id, {MessageSender sender = MessageSender.human}) 
 
 class _FakeSessions extends ChatSessionsApi {
   @override
-  Future<ApiResult<ChatSessionSummary>> create() async => ApiSuccess(_session('new'));
+  Future<ApiResult<ChatSessionSummary>> create({String? conversationId}) async => ApiSuccess(_session('new'));
 
   @override
   Future<ApiResult<List<ServerMessage>>> messages(String id, {int offset = 0, int limit = 100}) async =>

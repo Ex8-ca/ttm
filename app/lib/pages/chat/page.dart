@@ -29,6 +29,7 @@ import 'package:omi/backend/schema/message.dart';
 import 'package:omi/pages/apps/widgets/capability_apps_page.dart';
 import 'package:omi/pages/chat/chat_scroll_policy.dart';
 import 'package:omi/pages/chat/widgets/ai_message.dart';
+import 'package:omi/pages/chat/widgets/chat_threads_sheet.dart';
 import 'package:omi/pages/chat/widgets/jump_to_latest_button.dart';
 import 'package:omi/pages/paywall/paywall_router.dart';
 import 'package:omi/pages/settings/widgets/plans_sheet.dart';
@@ -108,6 +109,7 @@ class ChatPageState extends State<ChatPage> with AutomaticKeepAliveClientMixin, 
   String? _selectedContext;
   bool _quotaSheetShown = false;
   ChatPageContext? _chatScope;
+  bool _ownsConversationChat = false;
   Timer? _draftSaveTimer;
 
   @override
@@ -143,7 +145,12 @@ class ChatPageState extends State<ChatPage> with AutomaticKeepAliveClientMixin, 
       provider.addListener(_onMessageProviderChanged);
       _observeMessagesForAutoScroll(provider);
       // Every entry resumes the current conversation, including while a reply or voice send is active.
-      if (provider.messages.isEmpty && !provider.isFreshChat) {
+      final scopedConversation = widget.initialChatContext;
+      if (scopedConversation?.type == 'conversation' && scopedConversation?.id != null) {
+        // "Ask about this conversation": that conversation's own thread, never the main chat.
+        _ownsConversationChat = true;
+        provider.openConversationChat(scopedConversation!.id!);
+      } else if (provider.messages.isEmpty && !provider.isFreshChat) {
         provider.refreshMessages();
       }
       // Fetch enabled chat apps
@@ -243,6 +250,8 @@ class ChatPageState extends State<ChatPage> with AutomaticKeepAliveClientMixin, 
     WidgetsBinding.instance.removeObserver(this);
     _messageProvider?.readAloud.active = false;
     _messageProvider?.removeListener(_onMessageProviderChanged);
+    // Closing "Ask about this conversation" puts the main chat back exactly as it was.
+    if (_ownsConversationChat) _messageProvider?.leaveConversationChat();
     _cancelOwnedLifecycleTimers();
     _latestJumpIdleTimer?.cancel();
     _cancelPendingScrolls();
@@ -331,7 +340,7 @@ class ChatPageState extends State<ChatPage> with AutomaticKeepAliveClientMixin, 
             child: Scaffold(
               key: scaffoldKey,
               backgroundColor: Colors.transparent,
-              appBar: ChatHeader(provider: provider),
+              appBar: ChatHeader(provider: provider, onThreads: () => showChatThreadsSheet(context, provider)),
               endDrawer: ChatAppsDrawer(
                 onSelectApp: (id) => _handleAppSelection(id, context.read<AppProvider>()),
                 onEnableApps: _navigateToChatAppsPage,
@@ -501,7 +510,14 @@ class ChatPageState extends State<ChatPage> with AutomaticKeepAliveClientMixin, 
                       children: [
                         _ComposerChip(
                           label: l10n.chatScopeAbout(scope!.title ?? l10n.conversationTab),
-                          onRemove: () => setState(() => _chatScope = null),
+                          onRemove: () {
+                            setState(() => _chatScope = null);
+                            // Dropping the scope returns to the main chat, so the next question is not tied to this conversation.
+                            if (_ownsConversationChat) {
+                              _ownsConversationChat = false;
+                              context.read<MessageProvider>().leaveConversationChat();
+                            }
+                          },
                         ),
                       ],
                     ),

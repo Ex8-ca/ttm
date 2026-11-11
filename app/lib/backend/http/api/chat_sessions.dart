@@ -62,12 +62,39 @@ class ChatSessionsApi {
   }
 
   /// The backend orders default Omi sessions newest first. App conversations stay separate.
-  Future<ApiResult<List<ChatSessionSummary>>> list({int offset = 0, int limit = 50}) =>
-      _rows('v2/chat-sessions', {'offset': '$offset', 'limit': '$limit'}, ChatSessionSummary.fromJson);
+  ///
+  /// [conversationId] limits the list to the threads of that one conversation (TTM); without it you get your main threads only.
+  Future<ApiResult<List<ChatSessionSummary>>> list({int offset = 0, int limit = 50, String? conversationId}) => _rows(
+      'v2/chat-sessions',
+      {
+        'offset': '$offset',
+        'limit': '$limit',
+        if (conversationId != null) ...{'context_type': 'conversation', 'context_id': conversationId},
+      },
+      ChatSessionSummary.fromJson);
+
+  /// The thread that belongs to one conversation (created on first use), so "Ask about this conversation" keeps its own history.
+  Future<ApiResult<ChatSessionSummary>> conversationThread(String conversationId) => executeApi(
+        request: ApiRequest(
+            url: _url('v1/ttm/conversation-chat'), method: 'POST', body: jsonEncode({'conversation_id': conversationId})),
+        send: send,
+        decode: (body) {
+          final row = jsonDecode(body);
+          if (row is! Map<String, dynamic>) throw const FormatException('Invalid conversation chat');
+          return ChatSessionSummary.fromJson(row);
+        },
+      );
 
   /// Returns only a validated server identity; callers must not send when this fails.
-  Future<ApiResult<ChatSessionSummary>> create() => executeApi(
-        request: ApiRequest(url: _url('v2/chat-sessions'), method: 'POST', body: '{}'),
+  Future<ApiResult<ChatSessionSummary>> create({String? conversationId}) => executeApi(
+        request: ApiRequest(
+            url: _url('v2/chat-sessions'),
+            method: 'POST',
+            body: conversationId == null
+                ? '{}'
+                : jsonEncode({
+                    'context': {'type': 'conversation', 'id': conversationId}
+                  })),
         send: send,
         decode: (body) {
           final row = jsonDecode(body);

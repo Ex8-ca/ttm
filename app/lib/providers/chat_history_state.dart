@@ -42,6 +42,68 @@ mixin ChatHistoryState on ChangeNotifier {
 
   bool get canSwitchChat => !chatMutationInProgress && !isClearingChat && _creatingSession == null;
 
+  /// The conversation this chat is limited to ("Ask about this conversation"); null = the main chat. While set, a new chat
+  /// is created inside that conversation, and the Past chats list shows only that conversation's threads.
+  String? scopedConversationId;
+  String? _savedMainSessionId;
+  bool _savedMainFresh = false;
+  bool _conversationChatOpen = false;
+
+  /// Opens (creating if needed) the thread that belongs to [conversationId], remembering the main chat to return to.
+  Future<void> openConversationChat(String conversationId) async {
+    if (!_conversationChatOpen) {
+      _savedMainSessionId = chatSessionId;
+      _savedMainFresh = isFreshChat;
+      _conversationChatOpen = true;
+    }
+    scopedConversationId = conversationId;
+    // Never show the previous thread under the new heading while the read is in flight.
+    messages = [];
+    hasCachedMessages = false;
+    isLoadingMessages = true;
+    notifyListeners();
+    for (var i = 0; i < 40 && !canSwitchChat && !_historyDisposed; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    final result = await chatSessionsApi.conversationThread(conversationId);
+    if (_historyDisposed || scopedConversationId != conversationId) return;
+    if (result is ApiSuccess<ChatSessionSummary>) {
+      final ok = await openChatSession(result.data);
+      if (ok || _historyDisposed) return;
+    }
+    isLoadingMessages = false;
+    historyProblem = result is ApiFailure<ChatSessionSummary> ? result.problem : historyProblem;
+    notifyListeners();
+  }
+
+  /// Back to the main chat exactly where it was (same thread, or a fresh one), when a conversation chat closes.
+  Future<void> leaveConversationChat() async {
+    if (!_conversationChatOpen) return;
+    _conversationChatOpen = false;
+    scopedConversationId = null;
+    final id = _savedMainSessionId;
+    final fresh = _savedMainFresh;
+    _savedMainSessionId = null;
+    _savedMainFresh = false;
+    for (var i = 0; i < 40 && !canSwitchChat && !_historyDisposed; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    if (_historyDisposed) return;
+    if (id != null) {
+      await openChatSession(ChatSessionSummary(id: id, title: '', updatedAt: DateTime.now()));
+    } else if (fresh) {
+      startFreshChat();
+    } else {
+      _historyEpoch++;
+      chatSessionId = null;
+      isFreshChat = false;
+      messages = [];
+      hasCachedMessages = false;
+      notifyListeners();
+      await refreshMessages();
+    }
+  }
+
   /// Clears only the local projection. A server session is allocated on the first send.
   bool startFreshChat() {
     if (!canSwitchChat) return false;
@@ -150,7 +212,7 @@ mixin ChatHistoryState on ChangeNotifier {
     if (_creatingSession != null) return _creatingSession;
     final epoch = _historyEpoch;
     final future = () async {
-      final result = await chatSessionsApi.create();
+      final result = await chatSessionsApi.create(conversationId: scopedConversationId);
       if (_historyDisposed || epoch != _historyEpoch) throw StateError('Chat changed during creation');
       if (result is! ApiSuccess<ChatSessionSummary>) throw StateError('Could not create chat');
       chatSessionId = result.data.id;

@@ -20,7 +20,7 @@ class FakeSessions extends ChatSessionsApi {
   Future<ApiResult<List<ServerMessage>>> Function(String, int)? readResult;
   ApiResult<void> deleteResult = const ApiSuccess<void>(null);
   @override
-  Future<ApiResult<ChatSessionSummary>> create() async {
+  Future<ApiResult<ChatSessionSummary>> create({String? conversationId}) async {
     creates++;
     return await createResult?.call() ?? ApiSuccess(session('new'));
   }

@@ -24,12 +24,28 @@ def _session_wire(s):
 
 @router.post("/v2/chat-sessions")
 async def session_create(request: Request):
-    return _session_wire(chat.session_new(request.state.uid))
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    return _session_wire(chat.session_new(request.state.uid, (body or {}).get("context")))
 
 
 @router.get("/v2/chat-sessions")
-async def session_list(request: Request, limit: int = 50, offset: int = 0):
-    return [_session_wire(s) for s in db.chat_session_list(request.state.uid, limit, offset)]
+async def session_list(request: Request, limit: int = 50, offset: int = 0, context_type: str | None = None, context_id: str | None = None):
+    """No filter = your main threads. With context_type=conversation&context_id=<id> = only that conversation's threads."""
+    rows = db.chat_session_list(request.state.uid, limit, offset, context_type, context_id)
+    return [_session_wire(s) for s in rows if s.get("message_count", 0) > 0 or s.get("title") not in (None, "", "New chat")]
+
+
+@router.post("/v1/ttm/conversation-chat")
+async def conversation_chat(request: Request):
+    """The thread belonging to one conversation (created on first use) so 'Ask about this conversation' has its own history."""
+    uid = request.state.uid
+    cid = str((await request.json()).get("conversation_id", "")).strip()
+    if not cid or not db.conv_get(uid, cid):
+        return _err("conversation not found", 404)
+    return _session_wire(chat.conversation_session(uid, cid))
 
 
 @router.delete("/v2/chat-sessions/{sid}")
@@ -50,12 +66,24 @@ async def generate_title(request: Request):
 @router.get("/v2/messages")
 async def messages(request: Request, chat_session_id: str | None = None, limit: int = 100, offset: int = 0):
     uid = request.state.uid
-    if not chat_session_id:                                   # "the current chat": the newest session
-        s = db.chat_session_list(uid, 1)
-        if not s:
-            return []
-        chat_session_id = s[0]["id"]
-    return db.chat_messages(uid, chat_session_id, limit=limit, offset=offset)
+    if chat_session_id and not db.chat_session_get(uid, chat_session_id):
+        return []
+    sid = chat_session_id or (db.chat_session_list(uid, 1) or [{"id": None}])[0]["id"]     # no id = the current MAIN thread
+    return db.chat_messages(uid, sid, limit=limit, offset=offset) if sid else []
+
+
+@router.delete("/v2/messages")
+async def clear_messages(request: Request, chat_session_id: str | None = None):
+    """Clear Chat: removes the messages of that thread (or of the current main thread) and keeps the thread itself."""
+    uid = request.state.uid
+    sid = chat_session_id or (db.chat_session_list(uid, 1) or [{"id": None}])[0]["id"]
+    if sid and db.chat_session_get(uid, sid):
+        db.chat_messages_clear(uid, sid)
+        s = db.chat_session_get(uid, sid)
+        s.update(message_count=0, preview=None, title="New chat")
+        chat.session_save(uid, s)
+    m = chat._msg(uid, sid or "", "ai", "")
+    return m
 
 
 @router.post("/v2/messages")
@@ -65,10 +93,16 @@ async def send_message(request: Request, chat_session_id: str | None = None):
     text = str(body.get("text", "")).strip()
     if not text:
         return _err("empty message")
-    sid = chat_session_id or (db.chat_session_list(uid, 1) or [chat.session_new(uid)])[0]["id"]
-    if not db.chat_session_get(uid, sid):
-        sid = chat.session_new(uid)["id"]
-    return StreamingResponse(chat.reply(uid, sid, text), media_type="text/event-stream")
+    ctx = body.get("context") or {}
+    sess = db.chat_session_get(uid, chat_session_id) if chat_session_id else None
+    if sess is None:
+        # no (valid) thread named: a conversation question goes to that conversation's thread, anything else to the current main thread
+        if ctx.get("type") == "conversation" and ctx.get("id") and db.conv_get(uid, str(ctx["id"])):
+            sess = chat.conversation_session(uid, str(ctx["id"]))
+        else:
+            sess = chat.main_session(uid)
+    scope = chat.scope_of(sess, ctx)
+    return StreamingResponse(chat.reply(uid, sess["id"], text, only_conv=scope), media_type="text/event-stream")
 
 
 # ---- voice questions ----
@@ -119,7 +153,7 @@ async def voice_message(request: Request):
         async def empty():
             yield "error: " + json.dumps({"error": "empty_transcript", "message": "I did not catch that."}) + "\n\n"
         return StreamingResponse(empty(), media_type="text/event-stream")
-    sid = (db.chat_session_list(uid, 1) or [chat.session_new(uid)])[0]["id"]
+    sid = chat.main_session(uid)["id"]
 
     async def stream():
         human_id = None

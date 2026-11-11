@@ -39,7 +39,7 @@ class _TestEnvFields implements EnvFields {
 
 class _FakeSessions extends ChatSessionsApi {
   @override
-  Future<ApiResult<ChatSessionSummary>> create() async =>
+  Future<ApiResult<ChatSessionSummary>> create({String? conversationId}) async =>
       ApiSuccess(ChatSessionSummary(id: 's1', title: 'Chat', updatedAt: DateTime.utc(2026)));
 
   @override

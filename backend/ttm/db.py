@@ -153,10 +153,21 @@ def chat_session_get(uid, sid):
     return json.loads(r["json"]) if r else None
 
 
-def chat_session_list(uid, limit=50, offset=0):
+def chat_session_list(uid, limit=50, offset=0, context_type=None, context_id=None):
+    """Threads, newest first. No context args = the MAIN threads (those not tied to a conversation); with them = only the threads of that conversation."""
     with _lock:
-        rows = conn().execute("SELECT json FROM chat_sessions WHERE uid=? ORDER BY updated_at DESC LIMIT ? OFFSET ?", (uid, limit, offset)).fetchall()
-    return [json.loads(r["json"]) for r in rows]
+        rows = conn().execute("SELECT json FROM chat_sessions WHERE uid=? ORDER BY updated_at DESC", (uid,)).fetchall()
+    out = []
+    for r in rows:
+        s = json.loads(r["json"])
+        ctx = s.get("context") or {}
+        if context_type:
+            if ctx.get("type") != context_type or ctx.get("id") != context_id:
+                continue
+        elif ctx:
+            continue
+        out.append(s)
+    return out[offset:offset + limit]
 
 
 def chat_session_delete(uid, sid):
@@ -175,3 +186,8 @@ def chat_messages(uid, sid, limit=100, offset=0, newest=False):
     with _lock:
         rows = conn().execute(f"SELECT json FROM chat_messages WHERE uid=? AND session_id=? ORDER BY created_at {order} LIMIT ? OFFSET ?", (uid, sid, limit, offset)).fetchall()
     return [json.loads(r["json"]) for r in rows]
+
+
+def chat_messages_clear(uid, sid):
+    with tx() as c:
+        return c.execute("DELETE FROM chat_messages WHERE uid=? AND session_id=?", (uid, sid)).rowcount

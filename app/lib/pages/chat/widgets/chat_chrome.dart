@@ -10,8 +10,11 @@ import 'package:omi/ui/ui.dart';
 import 'package:omi/utils/l10n_extensions.dart';
 
 class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
-  const ChatHeader({super.key, required this.provider});
+  const ChatHeader({super.key, required this.provider, this.onThreads});
   final MessageProvider provider;
+
+  /// Opens Past chats / New chat.
+  final VoidCallback? onThreads;
   @override
   Size get preferredSize => Size.fromHeight(kToolbarHeight + (provider.isLoadingMessages ? 32 : 0));
 
@@ -41,8 +44,20 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: OmiSpacing.xs),
                   Flexible(child: Text(app.getName(), overflow: TextOverflow.ellipsis, style: OmiType.callout)),
                 ])),
-      // Balance the close control so the dismissal handle stays centered without a history button.
-      actions: const [SizedBox(width: kToolbarHeight)],
+      // Same width as the close control on the left, so the dismissal handle stays centered.
+      actions: [
+        SizedBox(
+          width: kToolbarHeight,
+          child: onThreads == null
+              ? null
+              : IconButton(
+                  key: const Key('chat_threads'),
+                  tooltip: context.l10n.pastChats,
+                  icon: const Icon(Icons.forum_outlined),
+                  onPressed: onThreads,
+                ),
+        ),
+      ],
       bottom: provider.isLoadingMessages
           ? PreferredSize(
               preferredSize: const Size.fromHeight(32),
