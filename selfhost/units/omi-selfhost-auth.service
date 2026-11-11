@@ -1,0 +1,11 @@
+[Unit]
+Description=Firebase Auth emulator for the Omi self-host fork (demo-omi-local)
+[Service]
+Environment=npm_config_cache=/home/marc/nvme-data/dev/npm-cache
+Environment=HOME=/home/marc
+WorkingDirectory=/home/marc/nvme-data/projects/omi-selfhost
+ExecStart=/usr/bin/npx -y firebase-tools@latest emulators:start --only auth --project demo-omi-local
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target

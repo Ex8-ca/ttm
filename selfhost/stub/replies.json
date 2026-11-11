@@ -1,0 +1,84 @@
+{
+  "GET /v1/account/cutover/control": {
+    "state": "new",
+    "client_action": "none",
+    "offline_queue_instruction": "none",
+    "account_generation": 0,
+    "ui_generation": 0,
+    "api_generation": 0,
+    "stranded_new_data": false,
+    "legacy_writes_allowed": false,
+    "product_traffic_allowed": true,
+    "auth_bootstrap_reachable": true
+  },
+  "GET /v1/users/available-languages": {
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "es",
+        "name": "Spanish"
+      },
+      {
+        "code": "fr",
+        "name": "French"
+      },
+      {
+        "code": "de",
+        "name": "German"
+      },
+      {
+        "code": "pt",
+        "name": "Portuguese"
+      },
+      {
+        "code": "it",
+        "name": "Italian"
+      },
+      {
+        "code": "nl",
+        "name": "Dutch"
+      },
+      {
+        "code": "ja",
+        "name": "Japanese"
+      },
+      {
+        "code": "ko",
+        "name": "Korean"
+      },
+      {
+        "code": "zh",
+        "name": "Chinese"
+      },
+      {
+        "code": "hi",
+        "name": "Hindi"
+      },
+      {
+        "code": "ru",
+        "name": "Russian"
+      }
+    ]
+  },
+  "GET /v1/users/language": {
+    "language": "en"
+  },
+  "PATCH /v1/users/language": {
+    "status": "ok",
+    "single_language_mode": false
+  },
+  "GET /v3/speech-profile": {
+    "has_profile": true
+  },
+  "GET /v2/messages": [],
+  "GET /v1/users/people": [],
+  "GET /v1/conversations": [],
+  "GET /v1/memories": [],
+  "GET /v1/action-items": [],
+  "GET /v2/conversations": [],
+  "GET /v1/folders": [],
+  "GET /v1/goals": []
+}

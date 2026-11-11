@@ -1,0 +1,63 @@
+# omi-selfhost — plan (personal first, product later)
+
+Upstream clone (read-only reference): ~/projects/omi-upstream  (BasedHardware/omi, MIT, HEAD 72d5dfdc, 2026-11-11)
+Keep their MIT notice in any fork. Do not use their name/logo.
+
+## Findings (verified by reading source)
+- Backend: ~763 route decorators in backend/routers (50+ files). Full API parity is NOT realistic.
+- App (Flutter, app/): ~50 API client files in app/lib/backend/http/api. Backend URL is configurable:
+  `--dart-define=OMI_API_BASE_URL=...` (app/lib/env/env.dart) -> pointing a fork at our server is a config change.
+- Auth: Firebase Auth in 16 app files (firebase_auth, google_sign_in, sign_in_with_apple, firebase_messaging, crashlytics).
+  Backend verifies Firebase ID tokens, or "<ADMIN_KEY><uid>" bearer (backend/utils/other/endpoints.py) -> easiest path for a
+  personal build: ADMIN_KEY impersonation, no Firebase on server.
+- Live audio: websocket /v4/listen (backend/routers/transcribe.py). Also /v1|v2/sync-local-files for offline pendant audio.
+- `PROVIDER_MODE=offline` is a TEST harness (stubs such as utils/stt/prerecorded_stub.py), NOT a usable self-host mode.
+- Their documented self-host path needs Firebase/GCP, Pinecone, OpenAI, Redis, Typesense, STT. Contributor setup, not a product.
+- Flutter/dart NOT installed on this machine yet.
+
+## Strategy
+Do NOT clone 763 routes. Build a small compat backend ("core subset") the stock-forked app can talk to:
+1. auth (ADMIN_KEY style first, own JWT later)
+2. /v4/listen websocket  -> our pipeline (Whisper/providers + diarization)
+3. conversations (list/get/create/update/delete) incl. structured summary
+4. memories, action items, chat, apps/templates (summary + memory prompt templates)
+5. stub everything else with empty-but-valid JSON so the app doesn't crash
+Provider layer: STT = local faster-whisper | OpenAI | Groq | Deepgram ; LLM = any OpenAI-compatible | Anthropic | Gemini.
+Storage: Postgres (+ pgvector for search), Docker Compose.
+
+## Steps
+1. [ ] Trace the app's startup + home screen calls to get the exact minimum endpoint list (record real requests with a logging stub).
+2. [ ] Docker backend skeleton (FastAPI) + stubs; reuse ~/omi-audio pipeline code.
+3. [ ] Install Flutter, build forked app pointing at our backend (Android first, sideload via adb).
+4. [ ] Templates: summary + memory prompt templates as files with a schema.
+5. [ ] Only then: iOS, store listing, firmware, pricing/legal (privacy policy, recording consent, lawyer).
+
+---
+## Progress log
+### Nov 11 2026 — rebrand to TTM (branch `selfhost`, commit 63829523)
+Name: TTM ("Talk to Me", WORKING TITLE, trademark NOT cleared). Domain ttm.dpmob.com (wildcard-resolves to 104 server; no vhost yet).
+Repo target: github.com/Ex8-ca/ttm (free). Package ids: com.dpmob.ttm / com.dpmob.ttm.dev (Kotlin namespace stays com.friend.ios on purpose).
+Done: single brand file `app/lib/brand.dart`; ids+app_name; URLs omi.me/omiapi.com/basedhardware.com -> ttm.dpmob.com (incl. credential
+allowlists, production default API, Parakeet STT url); 49 arb languages + regenerated l10n (18.5k replacements, values only);
+visible native strings; original assets via `app/tools/brand/gen_assets.py` (replaces Omi logo, marketing photos, device photos);
+third-party telemetry hard-off (`Brand.thirdPartyTelemetry=false` gates PostHog + Intercom); Legal & About page (non-affiliation + MIT
+attribution, in Settings drawer footer); NOTICE.md; upstream LICENSE kept.
+Auth loop: stub implements /v1/auth/local-dev/custom-token (unsigned emulator JWT) -> Firebase Auth emulator :9099 accepts it.
+
+### Still Omi-ish / TODO (honest list)
+- iOS: bundle ids, xcconfig BUNDLE_DISPLAY_NAME, Siri names partly done; not built/tested.
+- Deep-link / OAuth callback scheme `omi://` + `omi-beta` (manifest + environment_profile); Firebase project `based-hardware` in production/mobileBeta profiles.
+- Omi-hosted product flows still in UI: Pro plans/paywall/payments/referral/shop/wrapped/training-data pages -> remove or replace by our own.
+- Wire-protocol headers `X-Omi-*`, class/identifier names, hardware names ("Omi", "Omi DevKit", "Omi Glass") in device picker (nominative; BLE matching depends on them).
+- Kotlin unit tests still assert old notification strings (not run by assembleDebug).
+- Device illustrations are generic placeholders; support mailbox `support@dpmob.com` is a placeholder; privacy/terms pages don't exist yet.
+- Replace unsigned-JWT local-dev auth with real auth in our own backend before any release.
+- Lawyer review (trademark of name, recording-consent, privacy policy) before charging money.
+
+### Nov 11 2026 (later) — clean repo + product decisions
+- New clean repo `ttm/` (app + selfhost tooling only; upstream desktop/web/firmware/SDKs, Omi Firebase configs, release scripts, Shorebird config, docs removed). History is fresh by design; MIT notice kept in LICENSE/NOTICE.md.
+- `Brand.hostedPlans=false` removes Plan & Usage, Referral, Upgrade rows, paywalls (UsageProvider.showSubscriptionUI) and their search entries.
+- Transcription = two modes only: "My server (Docker / tailnet)" (audio -> configured backend via /v4/listen) and "On device". Omi-hosted, Parakeet and BYO cloud-provider modes hidden in UI (code still present; re-enable BYO cloud providers later only if wanted).
+- Callback/deeplink schemes now ttm/ttm-dev/ttm-beta; manifest app-link host ttm.dpmob.com; production firebase project id placeholder.
+- Contract generator: selfhost/tools/contract/build_contract.py derives 172 valid replies from the app's wire models (all parse via dart validate_samples).
+Open: remove remaining Omi-service pages (Wrapped, Training data, Shop, Payments, Apps marketplace) or point them at our backend; competitor-logos asset dir; iOS identifiers; localized strings in 48 other languages still say "TTM device" for the pendant.
