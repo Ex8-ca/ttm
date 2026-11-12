@@ -21,17 +21,17 @@ void main() {
     expect(OmiColors.active, OmiPalette.dark);
   });
 
-  test('appearance preference defaults to Dark and round trips', () async {
+  test('appearance preference defaults to System and round trips', () async {
     SharedPreferences.setMockInitialValues({});
     await SharedPreferencesUtil.init();
     final prefs = SharedPreferencesUtil();
-    expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.dark);
-
-    await prefs.setAppearanceMode('system');
     expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.system);
-    expect((await SharedPreferences.getInstance()).getString(SharedPreferencesUtil.appearanceModeKey), 'system');
-    await prefs.setAppearanceMode('unexpected');
+
+    await prefs.setAppearanceMode('dark');
     expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.dark);
+    expect((await SharedPreferences.getInstance()).getString(SharedPreferencesUtil.appearanceModeKey), 'dark');
+    await prefs.setAppearanceMode('unexpected');
+    expect(AppearanceProvider.parse(prefs.appearanceMode), ThemeMode.system);
   });
 
   test('provider notifies on a change and persists its value', () async {
@@ -40,7 +40,7 @@ void main() {
     addTearDown(provider.dispose);
     var notifications = 0;
     provider.addListener(() => notifications++);
-    expect(provider.mode, ThemeMode.dark);
+    expect(provider.mode, ThemeMode.system);
     await provider.setMode(ThemeMode.light);
     expect(provider.mode, ThemeMode.light);
     expect(stored, 'light');
@@ -63,9 +63,9 @@ void main() {
     var notifications = 0;
     provider.addListener(() => notifications++);
 
-    await provider.setMode(ThemeMode.dark);
+    await provider.setMode(ThemeMode.system);
 
-    expect(stored, 'dark');
+    expect(stored, 'system');
     expect(writes, 1);
     expect(notifications, 0);
   });

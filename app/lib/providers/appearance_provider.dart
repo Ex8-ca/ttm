@@ -25,9 +25,8 @@ class AppearanceProvider extends ChangeNotifier {
 
   static ThemeMode parse(String? value) => switch (value) {
         'dark' => ThemeMode.dark,
-        'system' => ThemeMode.system,
         'light' => ThemeMode.light,
-        _ => ThemeMode.dark,
+        _ => ThemeMode.system,
       };
 
   Future<void> setMode(ThemeMode mode) async {

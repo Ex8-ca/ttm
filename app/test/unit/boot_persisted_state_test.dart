@@ -53,7 +53,7 @@ void main() {
     expect(prefs.btDevice.id, isEmpty);
     expect(prefs.btDevices, isEmpty);
     expect(prefs.deviceIdHash, isEmpty);
-    expect(prefs.appearanceMode, 'dark'); // dark is the TTM default
+    expect(prefs.appearanceMode, 'system'); // System (follow the phone) is the TTM default
     final stored = await SharedPreferences.getInstance();
     final journal = File('${directory.path}/boot_stages.json');
     final deadline = DateTime.now().add(const Duration(seconds: 2));

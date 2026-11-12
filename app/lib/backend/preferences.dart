@@ -95,7 +95,7 @@ class SharedPreferencesUtil {
   static const String appearanceModeKey = 'appearanceMode';
   static const String appearanceDefaultMigrationKey = 'appearanceDefaultMigration';
 
-  String get appearanceMode => getString(appearanceModeKey, defaultValue: 'dark');
+  String get appearanceMode => getString(appearanceModeKey, defaultValue: 'system');
 
   Future<void> setAppearanceMode(String mode) async {
     final prefs = _preferences ?? await SharedPreferences.getInstance();
@@ -137,21 +137,20 @@ class SharedPreferencesUtil {
     await _syncNativeAuthToken(_authTokenCache);
   }
 
-  /// Pin Dark (TTM's default look) for everyone who never chose an appearance by hand. Two earlier defaults were never a choice and
-  /// move to Dark once: the System the Oct 2026 upgrade handed out, and the Light this migration used to pin (both are recognisable
-  /// by the migration marker still holding that value). Explicit choices, including a Light picked in Settings later, are kept.
-  /// The marker is only ever written here, so a stored value whose marker still names it came from a migration, not from Settings.
+  /// Default appearance is System (follows the phone's light/dark setting). Anyone who never chose by hand is moved to System once:
+  /// that is a stored value whose migration marker still names it (a value a past default handed out, not one picked in Settings).
+  /// Explicit choices, including Dark or Light picked in Settings, are kept.
   static Future<void> _migrateAppearanceDefault() async {
     final prefs = _preferences!;
     final savedDefault = prefs.get(appearanceDefaultMigrationKey);
     if (prefs.containsKey(appearanceModeKey)) {
       final stored = prefs.get(appearanceModeKey);
-      if ((stored == 'system' && savedDefault == 'system') || (stored == 'light' && savedDefault == 'light')) {
-        await _persistAppearanceDecision(prefs, 'dark', savedDefault: savedDefault);
+      if (stored == savedDefault && stored != 'system') {
+        await _persistAppearanceDecision(prefs, 'system', savedDefault: savedDefault);
       }
       return;
     }
-    await _persistAppearanceDecision(prefs, 'dark', savedDefault: savedDefault);
+    await _persistAppearanceDecision(prefs, 'system', savedDefault: savedDefault);
   }
 
   /// Save the decision before attempting the appearance write. Later startup
