@@ -1,4 +1,4 @@
-# omi-selfhost — plan (personal first, product later)
+# TTM self-host — plan (personal first, product later)
 
 Upstream clone (read-only reference): ~/projects/omi-upstream  (BasedHardware/omi, MIT, HEAD 72d5dfdc, 2026-11-11)
 Keep their MIT notice in any fork. Do not use their name/logo.

@@ -1,8 +1,0 @@
-[Unit]
-Description=Serve Omi self-host dev APK (loopback; exposed tailnet-only via tailscale serve :8445)
-[Service]
-WorkingDirectory=/home/marc/nvme-data/projects/omi-selfhost/dist
-ExecStart=/usr/bin/python3 -m http.server 8795 --bind 127.0.0.1
-Restart=always
-[Install]
-WantedBy=default.target

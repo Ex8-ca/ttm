@@ -31,3 +31,6 @@ app/tool_ttm/
 app/lib/env/dev_env.g.dart
 app/lib/env/prod_env.g.dart
 selfhost/build.log
+
+# build/test logs
+selfhost/*.log
