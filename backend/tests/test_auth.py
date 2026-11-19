@@ -88,3 +88,10 @@ def test_websocket_rejects_unpaired_uid():
     with pytest.raises(WebSocketDisconnect):
         with client.websocket_connect("/v4/listen", headers={"Authorization": f"Bearer {make_token('mallory')}"}) as ws:
             ws.receive_text()
+
+
+def test_internal_namespaces_are_not_people(auth_header):
+    db.kv_set("_server", "x", 1)
+    db.kv_set("owner", "x", 1)
+    assert client.get("/v1/conversations", headers=auth_header("_server")).status_code == 401
+    assert client.get("/v1/conversations", headers=auth_header("owner")).status_code == 200

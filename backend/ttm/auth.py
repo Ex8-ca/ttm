@@ -45,7 +45,7 @@ def _db_uids() -> set[str]:
     try:
         with db._lock:
             rows = db.conn().execute("SELECT uid FROM conversations UNION SELECT uid FROM kv UNION SELECT uid FROM chat_sessions").fetchall()
-        return {r[0] for r in rows}
+        return {r[0] for r in rows if not r[0].startswith("_")}   # "_server" etc. are internal namespaces, not people
     except Exception:
         log.exception("could not read existing uids from the database")
         return set()
@@ -60,7 +60,7 @@ def _pin(uid: str) -> None:
 
 def uid_allowed(uid: str) -> bool:
     """May this (unverified) uid use the server? See the module docstring for the rules."""
-    if not uid or len(uid) > MAX_UID_LEN:
+    if not uid or len(uid) > MAX_UID_LEN or uid.startswith("_"):   # leading "_" is reserved for internal namespaces
         return False
     if settings.pairing == "open":
         return True
