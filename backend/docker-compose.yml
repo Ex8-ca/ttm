@@ -8,6 +8,9 @@ services:
   ttm:
     build: .
     restart: unless-stopped
+    init: true                                  # reaps the ffmpeg child processes
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     env_file: .env
     ports:
       - "${TTM_BIND:-127.0.0.1}:8794:8794"   # set TTM_BIND to your tailnet or LAN IP to reach it from the phone. NOT 0.0.0.0 on a public host.
