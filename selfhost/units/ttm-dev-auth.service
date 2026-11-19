@@ -1,0 +1,10 @@
+[Unit]
+Description=Firebase Auth emulator for TTM dev builds (project demo-omi-local)
+# User unit; see ttm-dev-stub.service for install steps. Host/port come from selfhost/firebase.json.
+[Service]
+WorkingDirectory=%h/projects/ttm/selfhost
+ExecStart=/usr/bin/npx -y firebase-tools@latest emulators:start --only auth --project demo-omi-local
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=default.target
