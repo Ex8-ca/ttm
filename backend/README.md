@@ -7,7 +7,8 @@ the providers **you** configure.
 > Status: pre-alpha. Real now: `/v4/listen` (live audio → segments → conversation), conversations list/get/delete,
 > onboarding/language state, people (enrolled voices). Everything else the app asks for returns a valid empty reply
 > generated from the app's own models (`ttm/contract.json`, see `../selfhost/tools/contract`).
-> **Auth is dev-only** (accepts the unsigned test token of the dev app build): run on a private network only.
+> **Auth is dev-only** (accepts the unsigned test token of the dev app build): run on a private network only. The server pairs with the
+> first device that signs in (or the uids in `TTM_ALLOWED_UIDS`) and refuses every other uid; see "Pairing" below.
 
 ## Run
 
@@ -18,6 +19,17 @@ curl http://127.0.0.1:8794/v1/health
 ```
 
 In the app: **Settings → Server**, enter `http://<tailnet-or-LAN-address>:8794`, tap *Test connection*.
+
+## Pairing (who may use this server)
+
+The dev token is unsigned and its uid is chosen by the app, so the server pins it instead of trusting any uid:
+
+* `TTM_ALLOWED_UIDS=a,b` — explicit allowlist. Build the app with a long random uid and it works like a shared secret.
+* Otherwise the uids that already own data are trusted; on a brand-new server the **first** uid to sign in is paired (`data/paired_uids`, mode 0600)
+  and everyone else gets 401 (403 when asking for a sign-in token). To pair a new phone, delete that file or add the uid to `TTM_ALLOWED_UIDS`.
+* `TTM_PAIRING=open` accepts any uid (old behaviour; throwaway servers only).
+
+Pair right after you start a new server, before exposing the port to anyone else.
 
 ## Providers (all via environment variables, see `.env.example`)
 

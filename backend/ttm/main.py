@@ -5,13 +5,14 @@ import json
 import logging
 import re
 import time
+import urllib.parse
 from pathlib import Path
 
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
 from . import chat_routes, daily, db, listen, providers, speakers, voice_routes
-from .auth import uid_from_headers
+from .auth import uid_allowed, uid_from_headers
 from .config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -63,7 +64,9 @@ async def dev_token(request: Request):
     if not settings.dev_auth:
         return JSONResponse({"detail": "disabled"}, status_code=404)
     form = (await request.body()).decode()
-    uid = (re.search(r"uid=([^&]+)", form) or [None, "local-dev-user"])[1][:64]
+    uid = urllib.parse.unquote_plus((re.search(r"uid=([^&]+)", form) or [None, "local-dev-user"])[1])[:64]
+    if not uid_allowed(uid):
+        return JSONResponse({"detail": "this server is paired with another device"}, status_code=403)
     b = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
     now = int(time.time())
     em = "firebase-auth-emulator@example.com"

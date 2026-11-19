@@ -58,7 +58,8 @@ class Settings:
 
     # --- conversation handling ---
     min_conversation_chars = int(os.getenv("TTM_MIN_CONVERSATION_CHARS", "40"))
-    allowed_uids = {u for u in os.getenv("TTM_ALLOWED_UIDS", "").split(",") if u}
+    allowed_uids = {u.strip() for u in os.getenv("TTM_ALLOWED_UIDS", "").split(",") if u.strip()}
+    pairing = os.getenv("TTM_PAIRING", "pin").strip().lower()    # pin (default: trust existing/first uid only) | open (any uid; throwaway servers only)
 
 
 settings = Settings()
