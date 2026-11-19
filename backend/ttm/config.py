@@ -15,6 +15,12 @@ class Settings:
     # DEV auth accepts the unsigned Firebase-Auth-emulator token the dev app build produces. Tailnet/LAN only!
     dev_auth = _b("TTM_DEV_AUTH", "1")
 
+    # Signed auth (always available): the server keeps an Ed25519 key and issues short-lived access tokens + rotating refresh tokens
+    # to devices paired with a one-time code (see ttm/pairing.py). Set TTM_DEV_AUTH=0 once every device has paired.
+    auth_key_file = os.getenv("TTM_AUTH_KEY_FILE", "")             # default: $TTM_DATA_DIR/auth_ed25519.pem (created on first use, mode 0600)
+    access_ttl = int(os.getenv("TTM_ACCESS_TTL", "3600"))          # seconds
+    refresh_ttl = int(os.getenv("TTM_REFRESH_TTL_DAYS", "90")) * 86400
+
     # --- speech to text: any OpenAI-compatible /audio/transcriptions endpoint
     #     (local faster-whisper-server / whisper.cpp server, OpenAI, Groq, ...) ---
     stt_base_url = os.getenv("TTM_STT_BASE_URL", "http://localhost:9001/v1").rstrip("/")

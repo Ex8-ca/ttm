@@ -29,6 +29,16 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_chat_msg ON chat_messages(uid, session_id, created_at);
     CREATE TABLE IF NOT EXISTS seg_emb(uid TEXT NOT NULL, seg_id TEXT NOT NULL, emb BLOB NOT NULL, PRIMARY KEY(uid,seg_id));
     """,
+    # v2: paired devices (signed auth) and one-time pairing codes. Only hashes of secrets are stored.
+    """
+    CREATE TABLE IF NOT EXISTS devices(
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT, revoked_at TEXT,
+      refresh_hash TEXT NOT NULL, prev_refresh_hash TEXT, rotated_at TEXT, refresh_expires TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_dev_uid ON devices(uid);
+    CREATE INDEX IF NOT EXISTS idx_dev_refresh ON devices(refresh_hash);
+    CREATE TABLE IF NOT EXISTS pair_codes(
+      hash TEXT PRIMARY KEY, uid TEXT NOT NULL, label TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT);
+    """,
 ]
 
 

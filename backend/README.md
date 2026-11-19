@@ -7,8 +7,9 @@ the providers **you** configure.
 > Status: pre-alpha. Real now: `/v4/listen` (live audio → segments → conversation), conversations list/get/delete,
 > onboarding/language state, people (enrolled voices). Everything else the app asks for returns a valid empty reply
 > generated from the app's own models (`ttm/contract.json`, see `../selfhost/tools/contract`).
-> **Auth is dev-only** (accepts the unsigned test token of the dev app build): run on a private network only. The server pairs with the
-> first device that signs in (or the uids in `TTM_ALLOWED_UIDS`) and refuses every other uid; see "Pairing" below.
+> **Auth:** signed auth (one-time-code pairing, Ed25519 tokens, revocable devices) is built: see [AUTH.md](AUTH.md). The current app build only speaks
+> the dev auth (unsigned emulator token), so dev auth stays on by default for now; it pairs with the first device that signs in (or the uids in
+> `TTM_ALLOWED_UIDS`) and refuses every other uid, see "Pairing" below. Run on a private network until the app is moved to signed auth.
 
 ## Run
 

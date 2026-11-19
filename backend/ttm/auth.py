@@ -1,6 +1,9 @@
 """Authentication.
 
-DEV mode (TTM_DEV_AUTH=1, the default for now) accepts the *unsigned* token that the Firebase Auth emulator issues to the dev
+SIGNED auth (always on): devices pair with a one-time code and get Ed25519-signed access tokens + rotating refresh tokens
+(tokens.py, sessions.py, auth_routes.py). A signed token proves the server issued it, so the uid in it is trusted.
+
+DEV mode (TTM_DEV_AUTH=1, the default until the app speaks signed auth) accepts the *unsigned* token that the Firebase Auth emulator issues to the dev
 app build and trusts its uid. Real signed-token auth for release builds is NOT implemented yet - see ../README.md.
 
 Because the uid is chosen by the client, an unsigned token proves nothing on its own. So the server pins who may use it:
@@ -21,6 +24,7 @@ import time
 
 from fastapi import HTTPException, Request, WebSocket
 
+from . import sessions, tokens
 from .config import settings
 
 log = logging.getLogger("ttm.auth")
@@ -95,17 +99,32 @@ def _uid_from_token(token: str):
         return None
 
 
-def uid_from_headers(headers) -> str | None:
+def auth_info(headers) -> tuple[str, str | None] | None:
+    """(uid, device_id) for a valid Authorization header, else None. device_id is None for dev tokens.
+
+    The token's own header decides the path, so an unsigned token can never be checked as (or smuggled past) a signed one:
+    alg=EdDSA -> must verify against this server's key and belong to a non-revoked device; alg=none -> dev auth only, if enabled."""
     h = headers.get("authorization", "")
     if not h.lower().startswith("bearer "):
         return None
     token = h[7:].strip()
-    if not settings.dev_auth:
-        return None  # TODO(release): verify a real signed token
-    uid = _uid_from_token(token)
-    if uid and not uid_allowed(uid):
-        return None
-    return uid
+    alg = tokens.token_alg(token)
+    if alg == "EdDSA":
+        claims = tokens.verify_access(token)
+        if not claims or not sessions.is_active(claims["did"]):
+            return None
+        sessions.touch(claims["did"])
+        return claims["sub"], claims["did"]
+    if alg == "none" and settings.dev_auth:
+        uid = _uid_from_token(token)
+        if uid and uid_allowed(uid):
+            return uid, None
+    return None
+
+
+def uid_from_headers(headers) -> str | None:
+    info = auth_info(headers)
+    return info[0] if info else None
 
 
 async def current_uid(request: Request) -> str:

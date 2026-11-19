@@ -12,24 +12,27 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from . import chat_routes, daily, db, listen, providers, speakers, voice_routes
-from .auth import uid_allowed, uid_from_headers
+from . import auth_routes, chat_routes, daily, db, listen, providers, speakers, voice_routes
+from .auth import auth_info, uid_allowed
 from .config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 log = logging.getLogger("ttm.main")
 HERE = Path(__file__).parent
 app = FastAPI(title="TTM backend", version="0.1.0")
+app.include_router(auth_routes.router)
 app.include_router(voice_routes.router)
 app.include_router(chat_routes.router)     # before the catch-all, so these win over contract replies
 
 @app.on_event("startup")
 async def _startup():
     import asyncio
+    if settings.dev_auth:
+        log.warning("auth: DEV auth is ON (unsigned tokens, pinned uid). Pair devices with `python -m ttm.pairing`, then set TTM_DEV_AUTH=0.")
     asyncio.create_task(daily.scheduler())
 
 
-PUBLIC = {"/v1/health", "/health", "/v1/auth/local-dev/custom-token"}
+PUBLIC = {"/v1/health", "/health", "/v1/auth/local-dev/custom-token", "/v1/auth/pair", "/v1/auth/refresh"}
 
 _contract = [(r["method"], re.compile(r["regex"]), r) for r in json.loads((HERE / "contract.json").read_text())]
 _replies = json.loads((HERE / "replies.json").read_text()) if (HERE / "replies.json").exists() else {}
@@ -47,10 +50,10 @@ def contract_reply(method, path):
 async def auth_mw(request: Request, call_next):
     if request.url.path in PUBLIC or request.method == "OPTIONS":
         return await call_next(request)
-    uid = uid_from_headers(request.headers)
-    if not uid:
+    info = auth_info(request.headers)
+    if not info:
         return JSONResponse({"detail": "unauthorized"}, status_code=401)
-    request.state.uid = uid
+    request.state.uid, request.state.did = info
     return await call_next(request)
 
 

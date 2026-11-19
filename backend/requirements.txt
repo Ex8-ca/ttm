@@ -6,3 +6,4 @@ sherpa-onnx>=1.10
 opuslib>=3.0.1
 websockets>=12.0
 python-multipart>=0.0.9
+PyJWT[crypto]>=2.8
