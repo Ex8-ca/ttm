@@ -7,6 +7,7 @@ import re
 import time
 import urllib.parse
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
@@ -16,6 +17,7 @@ from .auth import uid_allowed, uid_from_headers
 from .config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+log = logging.getLogger("ttm.main")
 HERE = Path(__file__).parent
 app = FastAPI(title="TTM backend", version="0.1.0")
 app.include_router(voice_routes.router)
@@ -94,8 +96,8 @@ async def onboarding_patch(request: Request):
     cur = db.kv_get(request.state.uid, "onboarding", {"acquisition_source": "", "completed": False, "device_onboarding_completed": False})
     try:
         cur.update({k: v for k, v in (await request.json()).items() if k in cur})
-    except Exception:
-        pass
+    except Exception as e:
+        log.warning("onboarding patch ignored (bad body): %s", type(e).__name__)
     db.kv_set(request.state.uid, "onboarding", cur)
     return {"status": "ok"}
 
@@ -109,8 +111,8 @@ async def lang_get(request: Request):
 async def lang_patch(request: Request):
     try:
         db.kv_set(request.state.uid, "language", (await request.json()).get("language", "en"))
-    except Exception:
-        pass
+    except Exception as e:
+        log.warning("language patch ignored (bad body): %s", type(e).__name__)
     return {"status": "ok", "single_language_mode": False}
 
 
@@ -178,9 +180,10 @@ async def set_tz(request: Request):
     try:
         tz = (await request.json()).get("time_zone")
         if tz:
+            ZoneInfo(tz)    # reject names the server can't use; otherwise the recap would silently run in UTC
             db.kv_set(request.state.uid, "time_zone", tz)
-    except Exception:
-        pass
+    except Exception as e:
+        log.warning("time-zone update ignored: %s: %s", type(e).__name__, str(e)[:80])
     return {"status": "ok"}
 
 
@@ -198,8 +201,8 @@ async def ds_patch(request: Request):
             cur["enabled"] = bool(b["enabled"])
         if "hour" in b and b["hour"] is not None:
             cur["hour"] = max(0, min(23, int(b["hour"])))
-    except Exception:
-        pass
+    except Exception as e:
+        log.warning("daily-summary settings update ignored: %s", type(e).__name__)
     db.kv_set(request.state.uid, "daily_settings", cur)
     return {"status": "ok"}
 

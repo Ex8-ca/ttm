@@ -4,6 +4,7 @@ conversations that best match the question, and are short enough to be read alou
 Retrieval is deliberate keyword scoring, not embeddings: it needs no extra model and works offline. It is good for "what did
 Deanna say about the generator" and weak for vague questions; see README (Limits).
 """
+import asyncio
 import base64
 import json
 import logging
@@ -181,7 +182,7 @@ async def reply(uid: str, sid: str, question: str, human_id=None, only_conv: str
     hist = history_text(uid, sid)
     q = _msg(uid, sid, "human", question, human_id)
     db.chat_message_put(uid, sid, q)
-    convs = retrieve(uid, question, only_conv)
+    convs = await asyncio.to_thread(retrieve, uid, question, only_conv)   # parses up to 3000 stored conversations: keep it off the event loop
     ctx = build_context(uid, convs, per_conv=CONTEXT_CHARS if only_conv else PER_CONV_CHARS) or "(no conversations recorded yet)"
     today = datetime.now(daily.user_tz(uid)).strftime("%A %B %d %Y, %H:%M")
     prompt = PROMPT.format(scope_note=" (this chat is about ONE conversation; answer only about it)" if only_conv else "", today=today, context=ctx, history=hist or "(nothing yet)", question=question.strip())

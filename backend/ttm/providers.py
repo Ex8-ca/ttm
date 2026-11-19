@@ -1,6 +1,7 @@
 """Pluggable providers. STT: any OpenAI-compatible transcription endpoint. LLM: OpenAI-compatible chat or Anthropic."""
 import io
 import json
+import logging
 import re
 import wave
 from pathlib import Path
@@ -10,6 +11,8 @@ import numpy as np
 
 from . import db
 from .config import settings
+
+log = logging.getLogger("ttm.providers")
 
 TEMPLATES = Path(__file__).parent / "templates"
 
@@ -99,8 +102,8 @@ async def summarize(transcript: str, language="en") -> dict:
                 out.setdefault("overview", ""); out.setdefault("emoji", ""); out.setdefault("category", "other"); out.setdefault("action_items", [])
                 out["llm"] = True
                 return out
-        except Exception:
-            pass
+        except Exception as e:
+            log.warning("summary attempt failed: %s: %s", type(e).__name__, str(e)[:200])
     return fallback
 
 

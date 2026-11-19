@@ -38,6 +38,9 @@ def make_vad():
     return sherpa_onnx.VoiceActivityDetector(cfg, buffer_size_in_seconds=90)
 
 
+STT_RENOTIFY_S = 60
+
+
 class Session:
     def __init__(self, ws: WebSocket, uid: str, language: str, timeout: int):
         self.ws, self.uid, self.language, self.timeout = ws, uid, language, timeout
@@ -50,6 +53,7 @@ class Session:
         self.last_speech_wall = 0.0
         self.session_wall0 = time.time()
         self.stt_failed_notified = False
+        self.stt_failed_at = 0.0
         self.closed = False
         self.finalizing: list[asyncio.Task] = []
 
@@ -90,8 +94,10 @@ class Session:
                 self.stt_failed_notified = False
             except Exception as e:
                 log.warning("stt failed: %s", e)
-                if not self.stt_failed_notified:
+                # tell the app again if it keeps failing (a long recording must not stay silent after one early notice)
+                if not self.stt_failed_notified or time.time() - self.stt_failed_at > STT_RENOTIFY_S:
                     self.stt_failed_notified = True
+                    self.stt_failed_at = time.time()
                     await self.send({"type": "service_status", "status": "stt_failed", "status_text": "Transcription server unreachable"})
                 continue
             if not text:
@@ -153,9 +159,9 @@ class Session:
             await asyncio.wait_for(daily.digest_conversation(conv, self.language), 90)
         except Exception as e:
             log.warning("immediate summary skipped: %s", e)
-        db.conv_put(self.uid, conv)
+        await asyncio.to_thread(db.conv_put, self.uid, conv)
         if embs:
-            db.emb_put_many(self.uid, embs)
+            await asyncio.to_thread(db.emb_put_many, self.uid, embs)
         log.info("conversation %s stored (%d segments)", conv["id"], len(segs))
         await self.send({"type": "memory_created", "memory": conv, "messages": []})
 

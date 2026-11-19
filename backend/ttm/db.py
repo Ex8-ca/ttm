@@ -1,36 +1,57 @@
 """Tiny SQLite store. One file, no server. Conversations are stored as the exact JSON the app consumes."""
 import json
+import logging
 import sqlite3
 import threading
 from contextlib import contextmanager
 
 from .config import settings
 
+log = logging.getLogger("ttm.db")
 _lock = threading.Lock()
 _conn = None
+
+
+# Schema migrations. MIGRATIONS[n] upgrades a database from version n to n+1, and PRAGMA user_version records where a file is.
+# Append only; never edit a released entry. A pre-versioning database (user_version 0) already has the v1 tables, and the
+# CREATE ... IF NOT EXISTS statements in step 0 make that safe.
+MIGRATIONS = [
+    """
+    CREATE TABLE IF NOT EXISTS conversations(
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL,
+      discarded INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_conv_uid_time ON conversations(uid, started_at DESC);
+    CREATE TABLE IF NOT EXISTS daily_summaries(
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, date TEXT NOT NULL, json TEXT NOT NULL, UNIQUE(uid,date));
+    CREATE TABLE IF NOT EXISTS kv(uid TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY(uid,k));
+    CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, uid TEXT NOT NULL, updated_at TEXT NOT NULL, json TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS chat_messages(id TEXT PRIMARY KEY, uid TEXT NOT NULL, session_id TEXT NOT NULL, created_at TEXT NOT NULL, json TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_chat_msg ON chat_messages(uid, session_id, created_at);
+    CREATE TABLE IF NOT EXISTS seg_emb(uid TEXT NOT NULL, seg_id TEXT NOT NULL, emb BLOB NOT NULL, PRIMARY KEY(uid,seg_id));
+    """,
+]
+
+
+def _migrate(c):
+    ver = c.execute("PRAGMA user_version").fetchone()[0]
+    if ver > len(MIGRATIONS):
+        raise RuntimeError(f"database schema v{ver} is newer than this server understands (v{len(MIGRATIONS)}); refusing to touch it")
+    for n in range(ver, len(MIGRATIONS)):
+        log.info("database: migrating schema v%d -> v%d", n, n + 1)
+        c.executescript("BEGIN;" + MIGRATIONS[n] + f"PRAGMA user_version={n + 1};COMMIT;")
 
 
 def conn():
     global _conn
     if _conn is None:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
-        _conn = sqlite3.connect(settings.db_path, check_same_thread=False)
-        _conn.row_factory = sqlite3.Row
-        _conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS conversations(
-              id TEXT PRIMARY KEY, uid TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL,
-              discarded INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL);
-            CREATE INDEX IF NOT EXISTS idx_conv_uid_time ON conversations(uid, started_at DESC);
-            CREATE TABLE IF NOT EXISTS daily_summaries(
-              id TEXT PRIMARY KEY, uid TEXT NOT NULL, date TEXT NOT NULL, json TEXT NOT NULL, UNIQUE(uid,date));
-            CREATE TABLE IF NOT EXISTS kv(uid TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY(uid,k));
-            CREATE TABLE IF NOT EXISTS chat_sessions(id TEXT PRIMARY KEY, uid TEXT NOT NULL, updated_at TEXT NOT NULL, json TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS chat_messages(id TEXT PRIMARY KEY, uid TEXT NOT NULL, session_id TEXT NOT NULL, created_at TEXT NOT NULL, json TEXT NOT NULL);
-            CREATE INDEX IF NOT EXISTS idx_chat_msg ON chat_messages(uid, session_id, created_at);
-            CREATE TABLE IF NOT EXISTS seg_emb(uid TEXT NOT NULL, seg_id TEXT NOT NULL, emb BLOB NOT NULL, PRIMARY KEY(uid,seg_id));
-            """
-        )
+        c = sqlite3.connect(settings.db_path, check_same_thread=False, timeout=10)
+        c.row_factory = sqlite3.Row
+        c.execute("PRAGMA journal_mode=WAL")      # readers (the app polling lists) and the writer (live audio) stop blocking each other
+        c.execute("PRAGMA synchronous=NORMAL")    # safe with WAL; far fewer fsyncs
+        c.execute("PRAGMA busy_timeout=10000")
+        _migrate(c)
+        _conn = c
     return _conn
 
 
