@@ -95,3 +95,17 @@ def test_internal_namespaces_are_not_people(auth_header):
     db.kv_set("owner", "x", 1)
     assert client.get("/v1/conversations", headers=auth_header("_server")).status_code == 401
     assert client.get("/v1/conversations", headers=auth_header("owner")).status_code == 200
+
+
+def test_bad_time_zone_is_not_stored(auth_header):
+    h = auth_header("alice")
+    assert client.put("/v1/users/time-zone", json={"time_zone": "Mars/Olympus"}, headers=h).status_code == 200
+    assert db.kv_get("alice", "time_zone") is None
+    client.put("/v1/users/time-zone", json={"time_zone": "America/Regina"}, headers=h)
+    assert db.kv_get("alice", "time_zone") == "America/Regina"
+
+
+def test_malformed_patch_bodies_do_not_500(auth_header):
+    h = auth_header("alice")
+    for path in ("/v1/users/onboarding", "/v1/users/language", "/v1/users/daily-summary-settings"):
+        assert client.patch(path, content=b"{not json", headers=h).status_code == 200
