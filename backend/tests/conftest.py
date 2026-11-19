@@ -36,3 +36,12 @@ def fresh_state(tmp_path, monkeypatch):
 @pytest.fixture
 def auth_header():
     return lambda uid="alice", **kw: {"Authorization": f"Bearer {make_token(uid, **kw)}"}
+
+
+@pytest.fixture(autouse=True)
+def fresh_auth(monkeypatch):
+    from ttm import ratelimit, sessions, tokens
+    monkeypatch.setattr(settings, "auth_key_file", "")
+    tokens._cache.clear()
+    sessions._touched.clear()
+    ratelimit.reset()

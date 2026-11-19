@@ -56,10 +56,12 @@ def test_database_from_a_newer_server_is_refused_untouched():
 
 
 def test_failed_migration_step_leaves_the_version_unchanged(monkeypatch):
+    good = len(db.MIGRATIONS)
     monkeypatch.setattr(db, "MIGRATIONS", [*db.MIGRATIONS, "CREATE TABLE t(x); THIS IS NOT SQL;"])
     c = sqlite3.connect(settings.db_path)
-    c.executescript(db.MIGRATIONS[0] + "PRAGMA user_version=1;")
+    c.executescript("".join(db.MIGRATIONS[:good]) + f"PRAGMA user_version={good};")
     c.close()
     with pytest.raises(sqlite3.Error):
         db.conn()
-    assert version(settings.db_path) == 1
+    assert version(settings.db_path) == good
+    assert db._conn is None
