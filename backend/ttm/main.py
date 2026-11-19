@@ -54,6 +54,42 @@ async def auth_mw(request: Request, call_next):
     return await call_next(request)
 
 
+@app.get("/v1/health/deep")
+async def health_deep():
+    """Authenticated: actually reaches each configured dependency, so "why isn't it transcribing" has an answer."""
+    import asyncio
+    import httpx
+
+    async def probe(name, url, headers=None):
+        t = time.time()
+        try:
+            async with httpx.AsyncClient(timeout=4) as c:
+                r = await c.get(url, headers=headers or {})
+            # any HTTP answer means the server is up; 401/403 means up but the key is wrong
+            state = "ok" if r.status_code < 400 else ("bad_key" if r.status_code in (401, 403) else f"http_{r.status_code}")
+        except Exception as e:
+            state = f"unreachable ({type(e).__name__})"
+        return name, {"status": state, "ms": int((time.time() - t) * 1000)}
+
+    def auth(key):
+        return {"Authorization": f"Bearer {key}"} if key else {}
+
+    jobs = [probe("stt", settings.stt_base_url + "/models", auth(settings.stt_api_key))]
+    if settings.llm_provider == "openai" and settings.llm_base_url and settings.llm_model:
+        jobs.append(probe("llm", settings.llm_base_url + "/models", auth(settings.llm_api_key)))
+    if settings.tts_url:
+        jobs.append(probe("tts", settings.tts_url + "/health"))
+    out = dict(await asyncio.gather(*jobs))
+    if settings.llm_provider == "anthropic":
+        out["llm"] = {"status": "not probed (anthropic)", "ms": 0}
+    elif "llm" not in out:
+        out["llm"] = {"status": "not configured", "ms": 0}
+    out.setdefault("tts", {"status": "not configured", "ms": 0})
+    out["speakers"] = {"status": "ok" if speakers.available() else "off", "ms": 0}
+    out["database"] = {"status": "ok" if db.conn().execute("PRAGMA quick_check").fetchone()[0] == "ok" else "corrupt", "ms": 0}
+    return {"ok": all(v["status"] in ("ok", "off", "not configured", "not probed (anthropic)") for v in out.values()), "checks": out}
+
+
 @app.api_route("/v1/health", methods=["GET", "HEAD"])
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():

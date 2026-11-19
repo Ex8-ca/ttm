@@ -18,6 +18,14 @@ docker compose up -d
 curl http://127.0.0.1:8794/v1/health
 ```
 
+The container runs as an unprivileged user (uid/gid 1000 by default) with all Linux capabilities dropped. `./data` must be writable by that
+user; if your host uid differs, build with `docker compose build --build-arg TTM_UID=$(id -u) --build-arg TTM_GID=$(id -g)`.
+Python dependencies are pinned and hash-checked in `requirements.lock` (regenerate with the `uv pip compile` command at the top of that file after
+changing `requirements.txt`).
+
+Check the wiring with `GET /v1/health` (is the server up) and, with the app's token, `GET /v1/health/deep` (can it reach your STT, LLM and voice
+services, and is the database healthy).
+
 In the app: **Settings → Server**, enter `http://<tailnet-or-LAN-address>:8794`, tap *Test connection*.
 
 ## Pairing (who may use this server)

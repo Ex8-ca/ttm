@@ -3,3 +3,6 @@ data/
 __pycache__/
 *.pyc
 .env
+tests/
+.pytest_cache/
+requirements-dev.txt
