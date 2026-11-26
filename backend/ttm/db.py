@@ -40,6 +40,15 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_goals_uid ON goals(uid, created_at DESC);
     CREATE TABLE IF NOT EXISTS goal_history(goal_id TEXT NOT NULL, uid TEXT NOT NULL, ts TEXT NOT NULL, value REAL NOT NULL);
     """,
+    # v3: calendar events pushed by the phone, and goals the model noticed in conversations (offered to the owner, never auto-created)
+    """
+    CREATE TABLE IF NOT EXISTS calendar_events(
+      uid TEXT NOT NULL, event_id TEXT NOT NULL, start_ts TEXT NOT NULL, end_ts TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY(uid, event_id));
+    CREATE INDEX IF NOT EXISTS idx_cal_time ON calendar_events(uid, start_ts);
+    CREATE TABLE IF NOT EXISTS goal_candidates(
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, json TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_gc_uid ON goal_candidates(uid, status, created_at DESC);
+    """,
 ]
 
 
@@ -290,3 +299,47 @@ def goal_history(uid, gid, limit=100):
     with _lock:
         rows = conn().execute("SELECT ts,value FROM goal_history WHERE uid=? AND goal_id=? ORDER BY ts DESC LIMIT ?", (uid, gid, limit)).fetchall()
     return [{"ts": r["ts"], "value": r["value"]} for r in rows]
+
+
+# ---- calendar (events the phone reads from its own calendar and pushes here) ----
+def cal_replace_window(uid, start_ts, end_ts, events):
+    """Replace the user's events that START inside [start_ts, end_ts) with `events` (dicts with event_id/start_ts/end_ts).
+    Events the phone no longer reports (deleted or moved) disappear; events outside the window are left alone."""
+    with tx() as c:
+        c.execute("DELETE FROM calendar_events WHERE uid=? AND start_ts>=? AND start_ts<?", (uid, start_ts, end_ts))
+        c.executemany("INSERT OR REPLACE INTO calendar_events(uid,event_id,start_ts,end_ts,json) VALUES(?,?,?,?,?)",
+                      [(uid, e["event_id"], e["start_ts"], e["end_ts"], json.dumps(e)) for e in events])
+
+
+def cal_between(uid, start_ts, end_ts):
+    """Events overlapping [start_ts, end_ts)."""
+    with _lock:
+        rows = conn().execute("SELECT json FROM calendar_events WHERE uid=? AND start_ts<? AND end_ts>? ORDER BY start_ts", (uid, end_ts, start_ts)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+def cal_get(uid, event_id):
+    with _lock:
+        r = conn().execute("SELECT json FROM calendar_events WHERE uid=? AND event_id=?", (uid, event_id)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+# ---- goal candidates ----
+def gc_put(uid, g):
+    with tx() as c:
+        c.execute("INSERT OR REPLACE INTO goal_candidates(id,uid,created_at,status,json) VALUES(?,?,?,?,?)", (g["id"], uid, g["created_at"], g["status"], json.dumps(g)))
+
+
+def gc_get(uid, gid):
+    with _lock:
+        r = conn().execute("SELECT json FROM goal_candidates WHERE id=? AND uid=?", (gid, uid)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def gc_list(uid, status=None, limit=50):
+    q, a = "SELECT json FROM goal_candidates WHERE uid=?", [uid]
+    if status:
+        q, a = q + " AND status=?", a + [status]
+    with _lock:
+        rows = conn().execute(q + " ORDER BY created_at DESC LIMIT ?", (*a, limit)).fetchall()
+    return [json.loads(r["json"]) for r in rows]

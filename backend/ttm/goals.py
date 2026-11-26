@@ -1,6 +1,7 @@
 """Goals: targets the owner sets (a 0-10 scale, a count, or done/not done) with progress history. "Suggest" and "advice" use the
 configured (local) model over the owner's recent conversation summaries and memories. The app's /v1/goals contract."""
 import logging
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -70,6 +71,74 @@ def fmt_goal(g: dict) -> str:
     return f"{g['title']} ({g['goal_type']}, {g['min_value']:g}-{g['max_value']:g}{unit}, target {g['target_value']:g})"
 
 
+# ---- candidates: goals the model noticed the owner expressing. They are only OFFERED; nothing becomes a goal until the owner accepts. ----
+_STOP = {"the", "a", "an", "to", "of", "and", "in", "on", "at", "for", "with", "more", "my", "i", "be", "get", "every", "per", "times", "week", "day"}
+
+
+_NUM = {"once": "1", "one": "1", "twice": "2", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10"}
+
+
+def _toks(t: str) -> set[str]:
+    """Words that identify a goal: number words become digits so 'three times' and '3 times' match."""
+    return {_NUM.get(w, w) for w in re.findall(r"[a-z0-9']+", t.lower()) if w not in _STOP}
+
+
+def _similar(a: str, b: str) -> bool:
+    x, y = _toks(a), _toks(b)
+    return bool(x and y) and len(x & y) / min(len(x), len(y)) >= 0.7
+
+
+def add_candidate(uid: str, s: dict, conversation_id: str | None) -> bool:
+    """Store a suggestion unless the owner already has (or was already offered / dismissed) something like it."""
+    title = s.get("suggested_title") or ""
+    if not title:
+        return False
+    if any(_similar(title, g["title"]) for g in db.goal_list(uid)) or any(_similar(title, c["title"]) for c in db.gc_list(uid, limit=200)):
+        return False
+    db.gc_put(uid, {"id": str(uuid.uuid4()), "created_at": now_iso(), "status": "pending", "conversation_id": conversation_id, "title": title,
+                    "goal_type": s["suggested_type"], "target_value": s["suggested_target"], "min_value": s["suggested_min"],
+                    "max_value": s["suggested_max"], "reasoning": s.get("reasoning", "")})
+    return True
+
+
+def _cand_wire(c: dict) -> dict:
+    return {"id": c["id"], "status": c["status"], "created_at": c["created_at"], "conversation_id": c.get("conversation_id"), "suggested_title": c["title"],
+            "suggested_type": c["goal_type"], "suggested_target": c["target_value"], "suggested_min": c["min_value"], "suggested_max": c["max_value"],
+            "reasoning": c.get("reasoning", "")}
+
+
+@router.get("/v1/ttm/goal-candidates")
+async def candidates_list(request: Request):
+    """Goals the model heard you wish for, newest first. status: pending (new) | offered (shown once) ; accepted/dismissed are hidden."""
+    return [_cand_wire(c) for c in db.gc_list(request.state.uid, limit=50) if c["status"] in ("pending", "offered")]
+
+
+@router.post("/v1/ttm/goal-candidates/{cid}/accept")
+async def candidates_accept(cid: str, request: Request):
+    uid = request.state.uid
+    c = db.gc_get(uid, cid)
+    if not c or c["status"] in ("accepted", "dismissed"):
+        return JSONResponse({"detail": "not found"}, status_code=404)
+    g = make_goal({"title": c["title"], "goal_type": c["goal_type"], "target_value": c["target_value"], "min_value": c["min_value"],
+                   "max_value": c["max_value"], "source": "ttm_suggested", "desired_outcome": c["title"]})
+    db.goal_put(uid, g)
+    db.goal_history_add(uid, g["id"], g["created_at"], g["current_value"])
+    c["status"] = "accepted"
+    db.gc_put(uid, c)
+    return g
+
+
+@router.post("/v1/ttm/goal-candidates/{cid}/dismiss")
+async def candidates_dismiss(cid: str, request: Request):
+    uid = request.state.uid
+    c = db.gc_get(uid, cid)
+    if not c:
+        return JSONResponse({"detail": "not found"}, status_code=404)
+    c["status"] = "dismissed"                    # kept (not deleted) so the same idea is not offered again
+    db.gc_put(uid, c)
+    return {"status": "ok"}
+
+
 @router.get("/v1/goals")
 async def goal_current(request: Request):
     return current(request.state.uid)
@@ -83,6 +152,10 @@ async def goal_all(request: Request):
 @router.get("/v1/goals/suggest")
 async def goal_suggest(request: Request):
     uid = request.state.uid
+    for c in reversed(db.gc_list(uid, "pending", 20)):      # something you actually said beats a fresh guess
+        c["status"] = "offered"
+        db.gc_put(uid, c)
+        return _cand_wire(c)
     convs, mems = evidence(uid)
     goals = "\n".join(f"- {fmt_goal(g)}" for g in db.goal_list(uid)) or "(none)"
     prompt = (providers.load_template("goal_suggest.md").replace("{{goals}}", goals).replace("{{memories}}", mems).replace("{{conversations}}", convs))

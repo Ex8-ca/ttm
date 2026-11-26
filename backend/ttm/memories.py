@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from . import daily, db, providers
+from . import appointments, daily, db, goals, providers
 from .config import settings
 
 log = logging.getLogger("ttm.memories")
@@ -84,12 +84,32 @@ def parse_extraction(text: str) -> list[dict]:
     return res[:MAX_PER_CONV]
 
 
-async def extract(conv: dict, known: list[str], language="en") -> list[dict]:
+def parse_candidates(text: str) -> list[dict]:
+    """The model's goal_candidates -> bounded, cleaned dicts (same shape as a suggestion). Malformed input yields []."""
+    try:
+        out = providers._extract_json(text)
+    except Exception:
+        return []
+    rows = out.get("goal_candidates") if isinstance(out, dict) else None
+    res = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict) or len(" ".join(str(r.get("title") or "").split())) < 6:
+            continue
+        s = goals.clean_suggestion({"suggested_title": r.get("title"), "suggested_type": r.get("type"), "suggested_target": r.get("target"),
+                                    "suggested_min": r.get("min"), "suggested_max": r.get("max"), "reasoning": r.get("reasoning")})
+        res.append(s)
+    return res[:2]
+
+
+async def extract(conv: dict, known: list[str], language="en", uid=None, goal_titles=()) -> tuple[list[dict], list[dict]]:
     transcript = daily.transcript_of(conv, settings.llm_max_chars)
     prompt = (providers.load_template("memories.md").replace("{{language}}", language)
               .replace("{{known}}", "\n".join(f"- {k}" for k in known) or "(nothing yet)")
+              .replace("{{goals}}", "\n".join(f"- {t}" for t in goal_titles) or "(none)")
+              .replace("{{context}}", providers.calendar_context(appointments.context_line(conv, daily.user_tz(uid)) if uid else ""))
               .replace("{{transcript}}", transcript))
-    return parse_extraction(await providers.complete(prompt))
+    text = await providers.complete(prompt)
+    return parse_extraction(text), parse_candidates(text)
 
 
 async def learn_from_conversation(uid: str, conv: dict) -> int:
@@ -103,15 +123,21 @@ async def learn_from_conversation(uid: str, conv: dict) -> int:
             return 0
         async with _locks.setdefault(uid, asyncio.Lock()):          # one extraction at a time per user: duplicates are checked against fresh state
             existing = [m["content"] for m in db.mem_list(uid, KNOWN_CAP)]
+            goal_titles = [g["title"] for g in db.goal_list(uid)] + [c["title"] for c in db.gc_list(uid, limit=50) if c["status"] in ("pending", "offered")]
+            mems, cands = await extract(conv, existing, conv.get("language") or "en", uid, goal_titles)
             added = 0
-            for r in await extract(conv, existing, conv.get("language") or "en"):
+            for r in mems:
                 if is_duplicate(r["content"], existing):
                     continue
                 db.mem_put(uid, make_memory(uid, r["content"], r["category"], conv["id"]))
                 existing.append(r["content"])
                 added += 1
-            if added:
-                log.info("learned %d memories from conversation %s", added, conv["id"][:8])
+            offered = 0
+            for c in cands:
+                if goals.add_candidate(uid, c, conv["id"]):
+                    offered += 1
+            if added or offered:
+                log.info("conversation %s: %d memories, %d goal candidates", conv["id"][:8], added, offered)
             fresh = db.conv_get(uid, conv["id"])         # mark it mined even when nothing was worth keeping, so it is not re-read nightly
             if fresh and not fresh.get("memories_mined"):
                 fresh["memories_mined"] = True

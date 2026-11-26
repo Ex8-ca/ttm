@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import numpy as np
 from fastapi import WebSocket, WebSocketDisconnect
 
-from . import audio, daily, db, memories, people, providers, speakers
+from . import appointments, audio, daily, db, memories, people, providers, speakers
 from .auth import ws_uid
 from .config import settings
 
@@ -166,7 +166,11 @@ class Session:
         }
         # Summarize right away with the configured (local) model; if it is slow or down the plain title stays and the nightly job retries.
         try:
-            await asyncio.wait_for(daily.digest_conversation(conv, self.language), 90)
+            appointments.link_conversation(self.uid, conv)          # the summary below then knows which appointment this was
+        except Exception as e:
+            log.warning("calendar link skipped: %s", e)
+        try:
+            await asyncio.wait_for(daily.digest_conversation(conv, self.language, self.uid), 90)
         except Exception as e:
             log.warning("immediate summary skipped: %s", e)
         await asyncio.to_thread(db.conv_put, self.uid, conv)

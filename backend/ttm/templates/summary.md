@@ -15,6 +15,8 @@ JSON schema (write values in language: {{language}}):
 
 Rules: only include action items that are clearly stated. Skip small talk. If it is mostly noise, music or TV, say so in the overview and use category "other".
 
+{{context}}
+
 <transcript>
 {{transcript}}
 </transcript>

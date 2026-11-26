@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import db, providers
+from . import appointments, db, providers
 from .config import settings
 
 log = logging.getLogger("ttm.daily")
@@ -49,11 +49,11 @@ def minutes(conv) -> int:
     return int(round((segs[-1]["end"] if segs else 0) / 60))
 
 
-async def digest_conversation(conv, language) -> bool:
+async def digest_conversation(conv, language, uid=None) -> bool:
     """Fill title/overview/emoji/category/action_items via the LLM. Returns True if the LLM produced it."""
     if conv.get("llm_summarized"):
         return True
-    out = await providers.summarize(transcript_of(conv, settings.llm_max_chars), language)
+    out = await providers.summarize(transcript_of(conv, settings.llm_max_chars), language, appointments.context_line(conv, user_tz(uid)) if uid else "")
     if not out.get("llm"):
         return False
     st = conv["structured"]
@@ -74,12 +74,15 @@ async def build(uid, date_str, language="en", deliver=False):
     for i, c in enumerate(convs, 1):
         cid = f"c{i}"
         ids[cid] = c["id"]
-        if await digest_conversation(c, language):
+        if appointments.link_conversation(uid, c):
+            db.conv_put(uid, c)
+        if await digest_conversation(c, language, uid):
             n_sum += 1
             db.conv_put(uid, c)
         st = c["structured"]
         acts = "; ".join(a["description"] for a in st.get("action_items", []))
-        digest_lines.append(f"[{cid}] {local_hhmm(c['started_at'], tz)} {st.get('emoji','')} {st.get('title','')} - {st.get('overview','')[:400]}"
+        digest_lines.append(f"[{cid}] {local_hhmm(c['started_at'], tz)} {st.get('emoji','')} {st.get('title','')}"
+                            + (f" (during: {c['calendar_event']['title']})" if c.get("calendar_event") else "") + f" - {st.get('overview','')[:400]}"
                             + (f" Tasks: {acts}" if acts else ""))
     llm = {}
     try:

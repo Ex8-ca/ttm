@@ -91,10 +91,16 @@ def _extract_json(text: str) -> dict:
     return json.loads(m.group(1)) if m else {}
 
 
-async def summarize(transcript: str, language="en") -> dict:
+def calendar_context(line: str) -> str:
+    """The prompt sentence for a conversation that happened during a calendar appointment ("" when it did not)."""
+    return (f"The owner's calendar says this took place during: {line}. Use that as context (who it was with, what kind of occasion), "
+            "but only the transcript tells you what was actually said.") if line else "No calendar appointment overlaps this conversation."
+
+
+async def summarize(transcript: str, language="en", context: str = "") -> dict:
     """Returns {title, overview, emoji, category, action_items, llm}. llm=False means the model failed and a plain extract was used."""
     fallback = {"title": quick_title(transcript), "overview": "", "emoji": "", "category": "other", "action_items": [], "llm": False}
-    prompt = load_template("summary.md").replace("{{transcript}}", transcript).replace("{{language}}", language)
+    prompt = load_template("summary.md").replace("{{transcript}}", transcript).replace("{{language}}", language).replace("{{context}}", calendar_context(context))
     for _ in range(2):                                   # small local models sometimes break JSON once
         try:
             out = _extract_json(await complete(prompt))
