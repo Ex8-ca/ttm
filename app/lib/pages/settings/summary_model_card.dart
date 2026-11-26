@@ -26,6 +26,9 @@ class _SummaryModelCardState extends State<SummaryModelCard> {
   String _provider = 'openai';
   String? _msg;
   String? _err;
+  String? _running; // what the server says it is really serving (from the last test)
+  String? _runningSource;
+  bool? _match;
 
   String get _base => Env.apiBaseUrl ?? '';
 
@@ -89,7 +92,9 @@ class _SummaryModelCardState extends State<SummaryModelCard> {
         if (_key.text.trim().isNotEmpty) _hasKey = true;
         _key.clear();
       } else {
-        _err = r == null ? 'No answer from the server.' : (jsonDecode(r.body)['detail'] ?? 'Save failed (${r.statusCode})').toString();
+        _err = r == null
+            ? 'No answer from the server.'
+            : (jsonDecode(r.body)['detail'] ?? 'Save failed (${r.statusCode})').toString();
       }
     });
   }
@@ -99,6 +104,8 @@ class _SummaryModelCardState extends State<SummaryModelCard> {
       _busy = true;
       _msg = null;
       _err = null;
+      _running = null;
+      _match = null;
     });
     final r = await makeApiCall(
         url: '${_base}v1/ttm/settings/test-llm',
@@ -114,6 +121,10 @@ class _SummaryModelCardState extends State<SummaryModelCard> {
         return;
       }
       final j = jsonDecode(r.body) as Map<String, dynamic>;
+      final srv = j['server'] as Map<String, dynamic>?;
+      _running = srv?['running'] as String?;
+      _runningSource = srv?['source'] as String?;
+      _match = srv?['match'] as bool?;
       if (j['ok'] == true) {
         _msg = 'Model replied "${j['reply']}" in ${j['ms']} ms.';
       } else {
@@ -150,7 +161,8 @@ class _SummaryModelCardState extends State<SummaryModelCard> {
         controller: _url,
         keyboardType: TextInputType.url,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'Model server address', hintText: 'http://host:8888/v1', border: OutlineInputBorder()),
+        decoration: const InputDecoration(
+            labelText: 'Model server address', hintText: 'http://host:8888/v1', border: OutlineInputBorder()),
       ),
       const SizedBox(height: 12),
       TextField(
@@ -176,6 +188,23 @@ class _SummaryModelCardState extends State<SummaryModelCard> {
         value: _noThink,
         onChanged: (v) => setState(() => _noThink = v),
       ),
+      if (_running != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            '${_runningSource == 'weights' ? 'Server is running' : 'Server reports'}: $_running'
+            '${_match == false ? '\nThis is not the model name saved above.' : ''}',
+            style: t.bodyMedium?.copyWith(color: _match == false ? Theme.of(context).colorScheme.error : null),
+          ),
+        ),
+      if (_running != null && _match == false)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _busy ? null : () => setState(() => _model.text = _running!),
+            child: const Text('Use this name (then Save model)'),
+          ),
+        ),
       if (_err != null) Text(_err!, style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error)),
       if (_msg != null) Text(_msg!, style: t.bodyMedium),
       const SizedBox(height: 12),

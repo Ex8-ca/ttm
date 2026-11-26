@@ -112,3 +112,45 @@ def quick_title(text: str) -> str:
     body = re.sub(r"\[\d+:\d+\]\s*[^:]{0,20}:\s*", "", text).strip()
     first = re.split(r"(?<=[.!?])\s", body, maxsplit=1)[0] or "Conversation"
     return (first[:57] + "...") if len(first) > 60 else first
+
+
+def _gguf_name(path: str) -> str:
+    """'/x/models--a--b/snapshots/h/Qwen3.8-27B-IQ4_XS.gguf' -> 'Qwen3.8-27B-IQ4_XS' (the weights actually loaded)."""
+    return re.sub(r"\.gguf$", "", path.replace("\\", "/").rsplit("/", 1)[-1], flags=re.I)
+
+
+async def whats_running() -> dict:
+    """Ask the model server what it is REALLY serving. llama.cpp answers any model name with whatever is loaded, and servers
+    started with --alias list made-up names in /v1/models, so for llama.cpp the truth is /props -> model_path (the GGUF file).
+    Returns {running, source: 'weights'|'server-reported'|None, aliases, configured, match}."""
+    cfg = llm_cfg()
+    out = {"running": None, "source": None, "aliases": [], "configured": cfg["model"], "match": None}
+    if cfg["provider"] != "openai" or not cfg["base_url"]:
+        return out
+    root = re.sub(r"/v1$", "", cfg["base_url"])
+    headers = {"Authorization": f"Bearer {cfg['api_key']}"} if cfg["api_key"] else {}
+    try:
+        async with httpx.AsyncClient(timeout=8) as c:
+            r = await c.get(f"{root}/props", headers=headers)
+            if r.status_code == 200 and r.json().get("model_path"):
+                out["running"], out["source"] = _gguf_name(r.json()["model_path"]), "weights"
+            r = await c.get(f"{cfg['base_url']}/models", headers=headers)
+            if r.status_code == 200:
+                data = r.json().get("data") or []
+                for m in data:
+                    out["aliases"] += [m.get("id"), *(m.get("aliases") or [])]
+                out["aliases"] = list(dict.fromkeys(a for a in out["aliases"] if a))
+                if not out["running"] and out["aliases"]:
+                    out["running"], out["source"] = out["aliases"][0], "server-reported"
+    except Exception:
+        pass
+    if out["running"]:
+        # the configured name is often an HF repo id ("org/Name-MTP-GGUF") while the weights are "Name-IQ4_XS":
+        # match when every meaningful word of the configured name appears in the weights' name
+        toks = lambda x: set(re.findall(r"[a-z0-9.]+", x.lower().rsplit("/", 1)[-1])) - {"gguf", "mtp"}
+        want = toks(cfg["model"])
+        if out["source"] == "weights":
+            out["match"] = bool(want) and want <= toks(out["running"])
+        else:
+            out["match"] = cfg["model"] in out["aliases"]
+    return out

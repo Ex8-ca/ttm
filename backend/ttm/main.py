@@ -205,9 +205,11 @@ async def ttm_test_llm():
     t = time.time()
     try:
         out = await providers.complete("Reply with exactly the word: OK", max_tokens=300)
-        return {"ok": bool(out.strip()), "ms": int((time.time() - t) * 1000), "reply": out.strip()[:80]}
+        res = {"ok": bool(out.strip()), "ms": int((time.time() - t) * 1000), "reply": out.strip()[:80]}
     except Exception as e:
-        return {"ok": False, "ms": int((time.time() - t) * 1000), "error": f"{type(e).__name__}: {str(e)[:160]}"}
+        res = {"ok": False, "ms": int((time.time() - t) * 1000), "error": f"{type(e).__name__}: {str(e)[:160]}"}
+    res["server"] = await providers.whats_running()
+    return res
 
 
 # ---- daily recaps ----
