@@ -49,6 +49,14 @@ MIGRATIONS = [
       id TEXT PRIMARY KEY, uid TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, json TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS idx_gc_uid ON goal_candidates(uid, status, created_at DESC);
     """,
+    # v4: tasks (the app's "action items"): inferred from conversations, plus ones the owner adds
+    """
+    CREATE TABLE IF NOT EXISTS action_items(
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, conversation_id TEXT, created_at TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0,
+      due_at TEXT, json TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_ai_uid ON action_items(uid, completed, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_ai_conv ON action_items(uid, conversation_id);
+    """,
 ]
 
 
@@ -343,3 +351,42 @@ def gc_list(uid, status=None, limit=50):
     with _lock:
         rows = conn().execute(q + " ORDER BY created_at DESC LIMIT ?", (*a, limit)).fetchall()
     return [json.loads(r["json"]) for r in rows]
+
+
+# ---- tasks ----
+def task_put(uid, t):
+    with tx() as c:
+        c.execute("INSERT OR REPLACE INTO action_items(id,uid,conversation_id,created_at,completed,due_at,json) VALUES(?,?,?,?,?,?,?)",
+                  (t["id"], uid, t.get("conversation_id"), t["created_at"], 1 if t.get("completed") else 0, t.get("due_at"), json.dumps(t)))
+
+
+def task_get(uid, tid):
+    with _lock:
+        r = conn().execute("SELECT json FROM action_items WHERE id=? AND uid=?", (tid, uid)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def task_list(uid, completed=None, conversation_id=None, limit=50, offset=0, start=None, end=None, due_start=None, due_end=None):
+    q, a = "SELECT json FROM action_items WHERE uid=?", [uid]
+    for cond, val in (("completed=?", None if completed is None else int(completed)), ("conversation_id=?", conversation_id),
+                      ("created_at>=?", start), ("created_at<?", end), ("due_at>=?", due_start), ("due_at<?", due_end)):
+        if val is not None:
+            q, a = q + " AND " + cond, a + [val]
+    with _lock:
+        rows = conn().execute(q + " ORDER BY created_at DESC, id LIMIT ? OFFSET ?", (*a, limit, offset)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+def task_delete(uid, ids):
+    """Returns the ids that existed and were removed."""
+    gone = []
+    with tx() as c:
+        for i in ids:
+            if c.execute("DELETE FROM action_items WHERE id=? AND uid=?", (i, uid)).rowcount:
+                gone.append(i)
+    return gone
+
+
+def task_exists_for(uid, conversation_id):
+    with _lock:
+        return conn().execute("SELECT 1 FROM action_items WHERE uid=? AND conversation_id=? LIMIT 1", (uid, conversation_id)).fetchone() is not None

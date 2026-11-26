@@ -97,10 +97,10 @@ def calendar_context(line: str) -> str:
             "but only the transcript tells you what was actually said.") if line else "No calendar appointment overlaps this conversation."
 
 
-async def summarize(transcript: str, language="en", context: str = "") -> dict:
+async def summarize(transcript: str, language="en", context: str = "", today: str = "") -> dict:
     """Returns {title, overview, emoji, category, action_items, llm}. llm=False means the model failed and a plain extract was used."""
     fallback = {"title": quick_title(transcript), "overview": "", "emoji": "", "category": "other", "action_items": [], "llm": False}
-    prompt = load_template("summary.md").replace("{{transcript}}", transcript).replace("{{language}}", language).replace("{{context}}", calendar_context(context))
+    prompt = load_template("summary.md").replace("{{transcript}}", transcript).replace("{{language}}", language).replace("{{context}}", calendar_context(context)).replace("{{today}}", today or "unknown")
     for _ in range(2):                                   # small local models sometimes break JSON once
         try:
             out = _extract_json(await complete(prompt))

@@ -13,7 +13,9 @@ JSON schema (write values in language: {{language}}):
   "action_items": [ { "description": "a concrete task someone committed to or needs to do", "due": "ISO date or null" } ]
 }
 
-Rules: only include action items that are clearly stated. Skip small talk. If it is mostly noise, music or TV, say so in the overview and use category "other".
+Today is {{today}}. Write "due" as an ISO date (YYYY-MM-DD), resolving words like "tomorrow" or "Friday" from today; use null when no day is stated.
+
+Rules: only include action items that are clearly stated, and that are the OWNER'S to do (lines marked "You"), written as a short imperative ("Call the dentist"). No vague intentions, no things other people said they would do. Skip small talk. If it is mostly noise, music or TV, say so in the overview and use category "other".
 
 {{context}}
 

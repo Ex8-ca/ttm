@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import appointments, db, providers
+from . import appointments, db, providers, tasks
 from .config import settings
 
 log = logging.getLogger("ttm.daily")
@@ -53,14 +53,18 @@ async def digest_conversation(conv, language, uid=None) -> bool:
     """Fill title/overview/emoji/category/action_items via the LLM. Returns True if the LLM produced it."""
     if conv.get("llm_summarized"):
         return True
-    out = await providers.summarize(transcript_of(conv, settings.llm_max_chars), language, appointments.context_line(conv, user_tz(uid)) if uid else "")
+    tz = user_tz(uid)
+    day = datetime.fromisoformat(conv["started_at"]).astimezone(tz).strftime("%Y-%m-%d (%A)")      # so "tomorrow" in the talk resolves to a real date
+    out = await providers.summarize(transcript_of(conv, settings.llm_max_chars), language, appointments.context_line(conv, tz) if uid else "", day)
     if not out.get("llm"):
         return False
     st = conv["structured"]
     st.update({"title": str(out["title"])[:120], "overview": str(out["overview"]), "emoji": str(out["emoji"]), "category": str(out["category"]),
-               "action_items": [{"description": str(a.get("description", "")), "completed": False}
+               "action_items": [{"description": str(a.get("description", "")), "completed": False, "due": a.get("due")}
                                 for a in out["action_items"] if isinstance(a, dict) and a.get("description")]})
     conv["llm_summarized"] = True
+    if uid:
+        tasks.sync_conversation(uid, conv)        # the caller stores conv, so the "synced" marker is saved with it
     return True
 
 

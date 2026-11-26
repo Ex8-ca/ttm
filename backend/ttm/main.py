@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from . import appointments, chat_routes, daily, db, goals, listen, memories, providers, speakers, voice_routes
+from . import appointments, tasks, chat_routes, daily, db, goals, listen, memories, providers, speakers, voice_routes
 from .auth import uid_allowed, uid_from_headers
 from .config import settings
 
@@ -24,6 +24,7 @@ app.include_router(voice_routes.router)
 app.include_router(memories.router)
 app.include_router(goals.router)
 app.include_router(appointments.router)
+app.include_router(tasks.router)
 app.include_router(chat_routes.router)     # before the catch-all, so these win over contract replies
 
 @app.on_event("startup")
