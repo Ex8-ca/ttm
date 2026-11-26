@@ -1271,6 +1271,17 @@ class ActionItemsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// "Select all" for a long list: pull in the remaining pages first, so the selection covers every task and not only the ones
+  /// scrolled into view. Stops after a bounded number of pages.
+  Future<void> selectAllLoaded() async {
+    for (var i = 0; i < 40 && _hasMore && !_isLoading; i++) {
+      final before = _actionItems.length;
+      await loadMoreActionItems();
+      if (_actionItems.length == before) break;
+    }
+    if (_isSelectionMode) selectAllItems();
+  }
+
   void selectAllItemsFromTab(int tabIndex) {
     _selectedItems.clear();
     List<ActionItemWithMetadata> itemsToSelect = [];

@@ -273,7 +273,7 @@ class _ActionItemsPageState extends State<ActionItemsPage> with AutomaticKeepAli
               provider.clearSelection();
             } else {
               if (!provider.isSelectionMode) provider.startSelection();
-              provider.selectAllItems();
+              provider.selectAllLoaded();
             }
           },
         ),

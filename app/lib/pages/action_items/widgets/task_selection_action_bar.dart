@@ -54,6 +54,7 @@ class _TaskSelectionActionBarState extends State<TaskSelectionActionBar> with Si
         final isActive = provider.isSelectionMode;
         final taskCount = provider.selectedCount;
         final canExport = taskCount > 0 && !_exportInProgress;
+        final allSelected = provider.actionItems.isNotEmpty && taskCount == provider.actionItems.length;
 
         if (isActive) {
           _animationController.forward();
@@ -77,30 +78,56 @@ class _TaskSelectionActionBarState extends State<TaskSelectionActionBar> with Si
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 16, 20, 16),
-                  child: Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      OmiButton.tertiary(
-                        label: context.l10n.cancel,
-                        onPressed: () {
-                          OmiHaptics.light();
-                          provider.endSelection();
-                        },
+                      // "Select all, then tap the few that are fine to un-select" is the quick way to clear false positives.
+                      Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Text(context.l10n.selectedCount(taskCount),
+                                style: Theme.of(context).textTheme.bodyMedium),
+                          ),
+                          const Spacer(),
+                          OmiButton.tertiary(
+                            key: const Key('task_selection_toggle_all'),
+                            label: allSelected ? context.l10n.deselectAllTasksMenu : context.l10n.selectAllTasksMenu,
+                            onPressed: () {
+                              OmiHaptics.light();
+                              allSelected ? provider.clearSelection() : provider.selectAllLoaded();
+                            },
+                          ),
+                        ],
                       ),
-                      const Spacer(),
-                      // Destructive secondary: bulk delete. Icon-only on purpose so Export stays
-                      // the visual primary; the count lives on that button.
-                      OmiIconButton(
-                        icon: const Icon(Icons.delete_outline_rounded),
-                        label: context.l10n.deleteSelected,
-                        isDestructive: true,
-                        onPressed: canExport ? () => _handleDelete(context, provider, taskCount) : null,
-                      ),
-                      const SizedBox(width: 8),
-                      OmiButton(
-                        icon: Icons.ios_share_rounded,
-                        size: OmiButtonSize.compact,
-                        label: canExport ? '${context.l10n.exportButton} · $taskCount' : context.l10n.exportButton,
-                        onPressed: canExport ? () => _handleExport(context, provider) : null,
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          OmiButton.tertiary(
+                            label: context.l10n.cancel,
+                            onPressed: () {
+                              OmiHaptics.light();
+                              provider.endSelection();
+                            },
+                          ),
+                          const Spacer(),
+                          // Destructive secondary: bulk delete. Icon-only on purpose so Export stays
+                          // the visual primary; the count lives on that button.
+                          OmiIconButton(
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            label: context.l10n.deleteSelected,
+                            isDestructive: true,
+                            onPressed: canExport ? () => _handleDelete(context, provider, taskCount) : null,
+                          ),
+                          const SizedBox(width: 8),
+                          OmiButton(
+                            icon: Icons.ios_share_rounded,
+                            size: OmiButtonSize.compact,
+                            label: canExport ? '${context.l10n.exportButton} · $taskCount' : context.l10n.exportButton,
+                            onPressed: canExport ? () => _handleExport(context, provider) : null,
+                          ),
+                        ],
                       ),
                     ],
                   ),
