@@ -1207,6 +1207,18 @@ abstract class AppLocalizations {
   /// **'Pause/Resume Recording'**
   String get pauseResumeRecording;
 
+  /// Double tap action: the first double tap starts listening for a question, the second sends it
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a Question'**
+  String get askQuestionDoubleTap;
+
+  /// Explains the Ask a Question double tap action
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap to start your question, double tap again to send it. Single taps are ignored so a stray touch can\'t start anything.'**
+  String get askQuestionDoubleTapHint;
+
   /// Star ongoing conversation action
   ///
   /// In en, this message translates to:

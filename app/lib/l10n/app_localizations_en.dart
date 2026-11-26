@@ -583,6 +583,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pauseResumeRecording => 'Pause/Resume Recording';
 
   @override
+  String get askQuestionDoubleTap => 'Ask a Question';
+
+  @override
+  String get askQuestionDoubleTapHint =>
+      'Double tap to start your question, double tap again to send it. Single taps are ignored so a stray touch can\'t start anything.';
+
+  @override
   String get starOngoing => 'Star Ongoing Conversation';
 
   @override

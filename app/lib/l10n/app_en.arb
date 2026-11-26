@@ -767,6 +767,14 @@
   "@pauseResumeRecording": {
     "description": "Pause/Resume recording action"
   },
+  "askQuestionDoubleTap": "Ask a Question",
+  "@askQuestionDoubleTap": {
+    "description": "Double tap action: the first double tap starts listening for a question, the second sends it"
+  },
+  "askQuestionDoubleTapHint": "Double tap to start your question, double tap again to send it. Single taps are ignored so a stray touch can't start anything.",
+  "@askQuestionDoubleTapHint": {
+    "description": "Explains the Ask a Question double tap action"
+  },
   "starOngoing": "Star Ongoing Conversation",
   "@starOngoing": {
     "description": "Star ongoing conversation action"

@@ -1083,6 +1083,8 @@ class CaptureController extends ChangeNotifier
   List<List<int>> _commandBytes = [];
   int _voiceCommandSubmissionGeneration = 0;
   bool _voiceCommandStartedDuringOnboarding = false;
+  static const int _doubleTapAskQuestion =
+      3; // Double Tap Action: first double tap starts a question, the second sends it
   bool _isProcessingButtonEvent = false; // Guard to prevent overlapping button operations
   final LiveFinalizeGate _finalizeGate = LiveFinalizeGate();
   Timer? _voiceCommandTimeoutTimer; // 15s auto-end timer for voice questions
@@ -2175,6 +2177,12 @@ class CaptureController extends ChangeNotifier
             _isProcessingButtonEvent = false;
           });
         }
+      } else if (doubleTapAction == _doubleTapAskQuestion) {
+        // First double tap starts listening for a question, the second sends it (same flow the single tap uses).
+        Logger.debug("Double tap: toggling voice question");
+        PlatformManager.instance.analytics
+            .omiDoubleTap(feature: _voiceCommandSession == null ? 'ask_start' : 'ask_send');
+        _toggleVoiceQuestion(deviceId);
       } else if (doubleTapAction == 2) {
         // Star ongoing conversation (doesn't end it)
         Logger.debug("Double tap: marking conversation for starring");
@@ -2203,33 +2211,14 @@ class CaptureController extends ChangeNotifier
     // Tap once to start, tap again to end
     if (buttonState == 1) {
       debugPrint("Single tap detected");
-      if (_voiceCommandSession == null) {
-        final autoSubmittedAt = _lastVoiceCommandAutoSubmitAt;
-        if (autoSubmittedAt != null && _now().difference(autoSubmittedAt) <= _voiceCommandAutoSubmitGrace) {
-          _recordPendantVoiceQuestionDrop(PendantVoiceQuestionDroppedReason.autoEndGrace);
-          return;
-        }
-        // Start voice question session (new toggle mode)
-        debugPrint("Starting voice question session (toggle mode)");
-        // Cut off any in-flight voice playback from a prior reply so the
-        // new recording starts clean.
-        if (OmiVoicePlaybackService.instance.isSpeaking) {
-          OmiVoicePlaybackService.instance.interrupt(source: VoiceReplyPlaybackInterruptSource.newVoiceQuery);
-        }
-        _lastVoiceCommandAutoSubmitAt = null;
-        _voiceCommandSession = _now();
-        _voiceCommandTrigger = _VoiceCommandTrigger.toggle;
-        _commandBytes = [];
-        _voiceCommandStartedDuringOnboarding = deviceOnboardingProvider?.isOnboardingActive == true;
-        if (_voiceCommandStartedDuringOnboarding) deviceOnboardingProvider!.onVoiceQuestionStarted();
-
-        _startVoiceCommandTimeout(deviceId);
-        _playSpeakerHaptic(deviceId, 1);
-        unawaited(DebugLogManager.logEvent('pendant_voice_question', {'phase': 'started'}));
-      } else {
-        debugPrint("Ending voice question session (toggle mode)");
-        _endVoiceCommandSession(deviceId);
+      // "Ask a Question" on double tap means a single tap must never start (or send) a question: a stray touch on the pendant
+      // would otherwise open the microphone. Onboarding's own tutorial still uses the single tap, so it is exempt.
+      if (SharedPreferencesUtil().doubleTapAction == _doubleTapAskQuestion &&
+          deviceOnboardingProvider?.isOnboardingActive != true) {
+        debugPrint("Single tap ignored: double tap is set to ask a question");
+        return;
       }
+      _toggleVoiceQuestion(deviceId);
       return;
     }
 
@@ -2250,6 +2239,37 @@ class CaptureController extends ChangeNotifier
     if (buttonState == 5 &&
         _voiceCommandSession != null &&
         _voiceCommandTrigger == _VoiceCommandTrigger.legacyLongPress) {
+      _endVoiceCommandSession(deviceId);
+    }
+  }
+
+  /// Start a voice question, or send the one in progress. Shared by the single tap and the "Ask a Question" double tap.
+  void _toggleVoiceQuestion(String deviceId) {
+    if (_voiceCommandSession == null) {
+      final autoSubmittedAt = _lastVoiceCommandAutoSubmitAt;
+      if (autoSubmittedAt != null && _now().difference(autoSubmittedAt) <= _voiceCommandAutoSubmitGrace) {
+        _recordPendantVoiceQuestionDrop(PendantVoiceQuestionDroppedReason.autoEndGrace);
+        return;
+      }
+      // Start voice question session (new toggle mode)
+      debugPrint("Starting voice question session (toggle mode)");
+      // Cut off any in-flight voice playback from a prior reply so the
+      // new recording starts clean.
+      if (OmiVoicePlaybackService.instance.isSpeaking) {
+        OmiVoicePlaybackService.instance.interrupt(source: VoiceReplyPlaybackInterruptSource.newVoiceQuery);
+      }
+      _lastVoiceCommandAutoSubmitAt = null;
+      _voiceCommandSession = _now();
+      _voiceCommandTrigger = _VoiceCommandTrigger.toggle;
+      _commandBytes = [];
+      _voiceCommandStartedDuringOnboarding = deviceOnboardingProvider?.isOnboardingActive == true;
+      if (_voiceCommandStartedDuringOnboarding) deviceOnboardingProvider!.onVoiceQuestionStarted();
+
+      _startVoiceCommandTimeout(deviceId);
+      _playSpeakerHaptic(deviceId, 1);
+      unawaited(DebugLogManager.logEvent('pendant_voice_question', {'phase': 'started'}));
+    } else {
+      debugPrint("Ending voice question session (toggle mode)");
       _endVoiceCommandSession(deviceId);
     }
   }

@@ -289,6 +289,47 @@ void main() {
     provider.dispose();
   });
 
+  test('double tap set to Ask a Question starts a question and the next double tap sends it', () async {
+    SharedPreferencesUtil().doubleTapAction = 3;
+    addTearDown(() => SharedPreferencesUtil().doubleTapAction = 0);
+    final actions = _RecordingCaptureExternalActions();
+    final provider = _NoSocketCaptureProvider(
+      externalActions: actions,
+      audioCodecLoader: (_) async => BleAudioCodec.opus,
+      speakerHaptic: (_, __) async => true,
+    );
+    provider.updateRecordingDevice(_device(DeviceType.omi));
+
+    provider.handleButtonEventForTesting('test-id', 2);
+    expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+    expect(actions.sendCount, 0);
+
+    provider.addVoiceCommandBytesForTesting(<int>[1, 2, 3]);
+    provider.handleButtonEventForTesting('test-id', 2);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(provider.hasVoiceCommandSessionForTesting, isFalse);
+    expect(actions.sendCount, 1);
+    provider.dispose();
+  });
+
+  test('with Ask a Question on double tap, a stray single tap does nothing', () async {
+    SharedPreferencesUtil().doubleTapAction = 3;
+    addTearDown(() => SharedPreferencesUtil().doubleTapAction = 0);
+    final provider = _NoSocketCaptureProvider(speakerHaptic: (_, __) async => true);
+    provider.updateRecordingDevice(_device(DeviceType.omi));
+
+    provider.handleButtonEventForTesting('test-id', 1);
+    expect(provider.hasVoiceCommandSessionForTesting, isFalse);
+
+    // ...and it cannot send a question that a double tap started either.
+    provider.handleButtonEventForTesting('test-id', 2);
+    expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+    provider.handleButtonEventForTesting('test-id', 1);
+    expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+    provider.dispose();
+  });
+
   test('legacy long-press release still submits the voice question', () async {
     final actions = _RecordingCaptureExternalActions();
     final provider = _NoSocketCaptureProvider(
