@@ -95,7 +95,7 @@ async def extract(conv: dict, known: list[str], language="en") -> list[dict]:
 async def learn_from_conversation(uid: str, conv: dict) -> int:
     """Extract and store new memories for one finished conversation. Returns how many were added. Never raises."""
     try:
-        if conv.get("discarded") or db.mem_has_conversation(uid, conv["id"]):
+        if conv.get("discarded") or conv.get("memories_mined") or db.mem_has_conversation(uid, conv["id"]):
             return 0
         if providers.llm_cfg()["provider"] == "none" or not providers.llm_cfg()["model"]:
             return 0
@@ -112,6 +112,10 @@ async def learn_from_conversation(uid: str, conv: dict) -> int:
                 added += 1
             if added:
                 log.info("learned %d memories from conversation %s", added, conv["id"][:8])
+            fresh = db.conv_get(uid, conv["id"])         # mark it mined even when nothing was worth keeping, so it is not re-read nightly
+            if fresh and not fresh.get("memories_mined"):
+                fresh["memories_mined"] = True
+                db.conv_put(uid, fresh)
             return added
     except Exception as e:
         log.warning("memory extraction skipped for %s: %s", str(conv.get("id"))[:8], e)
@@ -120,7 +124,7 @@ async def learn_from_conversation(uid: str, conv: dict) -> int:
 
 async def backfill(uid: str, limit=200) -> dict:
     """Run extraction over stored conversations that have not been mined yet (oldest first so facts stack up in order)."""
-    convs = [c for c in db.conv_list(uid, limit, 0) if not db.mem_has_conversation(uid, c["id"])]
+    convs = [c for c in db.conv_list(uid, limit, 0) if not c.get("memories_mined") and not db.mem_has_conversation(uid, c["id"])]
     added = 0
     for c in reversed(convs):
         added += await learn_from_conversation(uid, c)

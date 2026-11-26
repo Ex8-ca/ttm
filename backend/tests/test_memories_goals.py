@@ -65,6 +65,22 @@ def test_learning_stores_dedupes_and_marks_conversation(llm):
     assert len(db.mem_list("alice")) == 2
 
 
+def test_a_conversation_with_nothing_to_keep_is_not_mined_twice(llm):
+    llm["reply"] = '{"memories": []}'
+    db.conv_put("alice", conv("quiet"))
+    assert asyncio.run(memories.learn_from_conversation("alice", db.conv_get("alice", "quiet"))) == 0
+    assert db.conv_get("alice", "quiet")["memories_mined"] is True
+    assert asyncio.run(memories.learn_from_conversation("alice", db.conv_get("alice", "quiet"))) == 0
+    assert len(llm["prompts"]) == 1
+
+
+def test_a_model_failure_is_retried_later(llm):
+    db.conv_put("alice", conv("flaky"))
+    llm["reply"] = RuntimeError("down")
+    asyncio.run(memories.learn_from_conversation("alice", db.conv_get("alice", "flaky")))
+    assert not db.conv_get("alice", "flaky").get("memories_mined")
+
+
 def test_learning_never_raises_and_skips_without_a_model(llm):
     llm["reply"] = RuntimeError("model down")
     assert asyncio.run(memories.learn_from_conversation("alice", conv())) == 0
