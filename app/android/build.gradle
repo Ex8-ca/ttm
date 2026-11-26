@@ -3,6 +3,15 @@ allprojects {
         google()
         mavenCentral()
     }
+    // posthog_flutter 5.28 is written against posthog-android 3.x, but its own range [3.51.0,4.0.0] has an INCLUSIVE
+    // upper bound and now resolves to 4.0.0, which breaks the plugin's Kotlin. Pin 3.x for every module.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { d ->
+            if (d.requested.group == 'com.posthog' && d.requested.name == 'posthog-android') {
+                d.useVersion '3.76.2'
+            }
+        }
+    }
     subprojects {
         afterEvaluate { project ->
             if (project.hasProperty('android')) {
