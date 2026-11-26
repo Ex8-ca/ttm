@@ -15,11 +15,21 @@ from datetime import datetime, timezone
 import numpy as np
 from fastapi import WebSocket, WebSocketDisconnect
 
-from . import audio, daily, db, people, providers, speakers
+from . import audio, daily, db, memories, people, providers, speakers
 from .auth import ws_uid
 from .config import settings
 
 log = logging.getLogger("ttm.listen")
+
+
+_bg_tasks: set = set()
+
+
+def _bg(coro):
+    """Fire-and-forget that keeps a reference (asyncio only holds weak refs to tasks)."""
+    t = asyncio.ensure_future(coro)
+    _bg_tasks.add(t)
+    t.add_done_callback(_bg_tasks.discard)
 
 
 def iso(ts: float) -> str:
@@ -186,6 +196,7 @@ async def listen(ws: WebSocket, language="en", sample_rate=8000, codec="pcm8", c
             if m["type"] == "websocket.disconnect":
                 break
             if m.get("bytes"):
+        _bg(memories.learn_from_conversation(self.uid, conv))          # facts for the Memories screen; never blocks or fails the conversation
                 s.feed(dec.decode(m["bytes"]))
             # text frames (client state, evidence-frame headers) carry nothing we need yet
     except WebSocketDisconnect:

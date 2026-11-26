@@ -58,8 +58,9 @@ def test_database_from_a_newer_server_is_refused_untouched():
 def test_failed_migration_step_leaves_the_version_unchanged(monkeypatch):
     monkeypatch.setattr(db, "MIGRATIONS", [*db.MIGRATIONS, "CREATE TABLE t(x); THIS IS NOT SQL;"])
     c = sqlite3.connect(settings.db_path)
-    c.executescript(db.MIGRATIONS[0] + "PRAGMA user_version=1;")
+    released = len(db.MIGRATIONS) - 1          # every real migration applied; only the broken last step is pending
+    c.executescript("".join(db.MIGRATIONS[:released]) + f"PRAGMA user_version={released};")
     c.close()
     with pytest.raises(sqlite3.Error):
         db.conn()
-    assert version(settings.db_path) == 1
+    assert version(settings.db_path) == released

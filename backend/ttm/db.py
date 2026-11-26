@@ -29,6 +29,17 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_chat_msg ON chat_messages(uid, session_id, created_at);
     CREATE TABLE IF NOT EXISTS seg_emb(uid TEXT NOT NULL, seg_id TEXT NOT NULL, emb BLOB NOT NULL, PRIMARY KEY(uid,seg_id));
     """,
+    # v2: memories (facts learned about the user) and goals
+    """
+    CREATE TABLE IF NOT EXISTS memories(
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, created_at TEXT NOT NULL, conversation_id TEXT, json TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_mem_uid_time ON memories(uid, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_mem_conv ON memories(uid, conversation_id);
+    CREATE TABLE IF NOT EXISTS goals(
+      id TEXT PRIMARY KEY, uid TEXT NOT NULL, created_at TEXT NOT NULL, json TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_goals_uid ON goals(uid, created_at DESC);
+    CREATE TABLE IF NOT EXISTS goal_history(goal_id TEXT NOT NULL, uid TEXT NOT NULL, ts TEXT NOT NULL, value REAL NOT NULL);
+    """,
 ]
 
 
@@ -212,3 +223,70 @@ def chat_messages(uid, sid, limit=100, offset=0, newest=False):
 def chat_messages_clear(uid, sid):
     with tx() as c:
         return c.execute("DELETE FROM chat_messages WHERE uid=? AND session_id=?", (uid, sid)).rowcount
+
+
+# ---- memories ----
+def mem_put(uid, m):
+    with tx() as c:
+        c.execute("INSERT OR REPLACE INTO memories(id,uid,created_at,conversation_id,json) VALUES(?,?,?,?,?)",
+                  (m["id"], uid, m["created_at"], m.get("conversation_id"), json.dumps(m)))
+
+
+def mem_get(uid, mid):
+    with _lock:
+        r = conn().execute("SELECT json FROM memories WHERE id=? AND uid=?", (mid, uid)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def mem_list(uid, limit=100, offset=0):
+    with _lock:
+        rows = conn().execute("SELECT json FROM memories WHERE uid=? ORDER BY created_at DESC LIMIT ? OFFSET ?", (uid, limit, offset)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+def mem_delete(uid, mid=None):
+    """One memory by id, or every memory of the user when mid is None. Returns rows removed."""
+    with tx() as c:
+        if mid is None:
+            return c.execute("DELETE FROM memories WHERE uid=?", (uid,)).rowcount
+        return c.execute("DELETE FROM memories WHERE id=? AND uid=?", (mid, uid)).rowcount
+
+
+def mem_has_conversation(uid, cid):
+    with _lock:
+        return conn().execute("SELECT 1 FROM memories WHERE uid=? AND conversation_id=? LIMIT 1", (uid, cid)).fetchone() is not None
+
+
+# ---- goals ----
+def goal_put(uid, g):
+    with tx() as c:
+        c.execute("INSERT OR REPLACE INTO goals(id,uid,created_at,json) VALUES(?,?,?,?)", (g["id"], uid, g["created_at"], json.dumps(g)))
+
+
+def goal_get(uid, gid):
+    with _lock:
+        r = conn().execute("SELECT json FROM goals WHERE id=? AND uid=?", (gid, uid)).fetchone()
+    return json.loads(r["json"]) if r else None
+
+
+def goal_list(uid):
+    with _lock:
+        rows = conn().execute("SELECT json FROM goals WHERE uid=? ORDER BY created_at DESC", (uid,)).fetchall()
+    return [json.loads(r["json"]) for r in rows]
+
+
+def goal_delete(uid, gid):
+    with tx() as c:
+        c.execute("DELETE FROM goal_history WHERE uid=? AND goal_id=?", (uid, gid))
+        return c.execute("DELETE FROM goals WHERE id=? AND uid=?", (gid, uid)).rowcount > 0
+
+
+def goal_history_add(uid, gid, ts, value):
+    with tx() as c:
+        c.execute("INSERT INTO goal_history(goal_id,uid,ts,value) VALUES(?,?,?,?)", (gid, uid, ts, value))
+
+
+def goal_history(uid, gid, limit=100):
+    with _lock:
+        rows = conn().execute("SELECT ts,value FROM goal_history WHERE uid=? AND goal_id=? ORDER BY ts DESC LIMIT ?", (uid, gid, limit)).fetchall()
+    return [{"ts": r["ts"], "value": r["value"]} for r in rows]
