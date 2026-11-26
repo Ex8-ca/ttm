@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:omi/pages/conversations/widgets/goals_widget.dart';
+import 'package:omi/pages/goals/suggested_goals.dart';
 import 'package:omi/providers/goals_provider.dart';
 import 'package:omi/ui/ui.dart';
 import 'package:omi/utils/l10n_extensions.dart';
@@ -18,6 +19,7 @@ class GoalsPage extends StatefulWidget {
 
 class _GoalsPageState extends State<GoalsPage> {
   final GlobalKey<GoalsWidgetState> _goalsKey = GlobalKey<GoalsWidgetState>();
+  final GlobalKey<SuggestedGoalsState> _suggestedKey = GlobalKey<SuggestedGoalsState>();
 
   @override
   void initState() {
@@ -44,10 +46,14 @@ class _GoalsPageState extends State<GoalsPage> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => context.read<GoalsProvider>().refresh(),
+        onRefresh: () async {
+          await context.read<GoalsProvider>().refresh();
+          await _suggestedKey.currentState?.refresh();
+        },
         child: ListView(
           padding: const EdgeInsets.only(bottom: OmiSpacing.xl),
           children: [
+            SuggestedGoals(key: _suggestedKey),
             GoalsWidget(key: _goalsKey, showHeader: false),
             if (!goals.isLoading && goals.goals.isEmpty)
               Padding(

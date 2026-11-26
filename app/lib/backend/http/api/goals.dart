@@ -390,3 +390,48 @@ Future<String?> getGoalAdvice() async {
   }
   return null;
 }
+
+/// A goal TTM noticed you wish for in a conversation. Offered only: nothing becomes a goal until you accept it.
+class GoalCandidate {
+  final String id;
+  final String title;
+  final String goalType;
+  final double target;
+  final String reasoning;
+
+  const GoalCandidate(
+      {required this.id, required this.title, required this.goalType, required this.target, required this.reasoning});
+
+  factory GoalCandidate.fromJson(Map<String, dynamic> j) => GoalCandidate(
+        id: (j['id'] ?? '').toString(),
+        title: (j['suggested_title'] ?? '').toString(),
+        goalType: (j['suggested_type'] ?? 'scale').toString(),
+        target: ((j['suggested_target'] ?? 0) as num).toDouble(),
+        reasoning: (j['reasoning'] ?? '').toString(),
+      );
+}
+
+Future<List<GoalCandidate>> getGoalCandidates() async {
+  final r = await makeApiCall(url: '${Env.apiBaseUrl}v1/ttm/goal-candidates', headers: {}, method: 'GET', body: '');
+  if (r == null || r.statusCode != 200) return const [];
+  try {
+    return (json.decode(r.body) as List<dynamic>)
+        .map((e) => GoalCandidate.fromJson(Map<String, dynamic>.from(e as Map)))
+        .where((c) => c.id.isNotEmpty && c.title.isNotEmpty)
+        .toList();
+  } catch (_) {
+    return const [];
+  }
+}
+
+Future<bool> acceptGoalCandidate(String id) async {
+  final r = await makeApiCall(
+      url: '${Env.apiBaseUrl}v1/ttm/goal-candidates/$id/accept', headers: {}, method: 'POST', body: '');
+  return r?.statusCode == 200;
+}
+
+Future<bool> dismissGoalCandidate(String id) async {
+  final r = await makeApiCall(
+      url: '${Env.apiBaseUrl}v1/ttm/goal-candidates/$id/dismiss', headers: {}, method: 'POST', body: '');
+  return r?.statusCode == 200;
+}

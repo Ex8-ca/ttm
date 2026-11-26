@@ -48,6 +48,7 @@ class MainActivity: FlutterActivity() {
 
 
         com.friend.ios.ondevice.PhoneBatteryChannel.register(this, flutterEngine)
+        com.friend.ios.ttm.TtmCalendarChannel.register(this, flutterEngine)   // read-only phone calendar -> the user's own TTM server
         // On-device live preview for local-preview listen sessions (display only).
         com.friend.ios.livepreview.LivePreviewPlugin.register(this, flutterEngine)
 

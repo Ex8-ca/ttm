@@ -29,6 +29,7 @@ import 'package:omi/providers/people_provider.dart';
 import 'package:omi/providers/task_integration_provider.dart';
 import 'package:omi/providers/usage_provider.dart';
 import 'package:omi/providers/user_provider.dart';
+import 'package:omi/services/calendar_sync.dart';
 import 'package:omi/services/devices/models.dart';
 import 'package:omi/services/devices/transports/native_ble_transport.dart';
 import 'package:omi/services/external_haptic_trigger.dart';
@@ -415,6 +416,7 @@ class _AppShellState extends State<AppShell> {
       // so getInitialLink() doesn't race against cache loading (#4763)
       if (mounted && ready) {
         initDeepLinks();
+        CalendarSync.instance.start(); // no-op until the user turns the calendar on in Settings -> Server
       }
     });
   }
