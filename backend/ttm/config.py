@@ -46,6 +46,12 @@ class Settings:
     daily_hook_kind = os.getenv("TTM_DAILY_HOOK_KIND", "json")            # json | hermes
     daily_hook_token = os.getenv("TTM_DAILY_HOOK_TOKEN", "")
 
+    # Explicit pendant requests only; separate from the daily recap destination.
+    hermes_base_url = os.getenv("TTM_HERMES_BASE_URL", "").rstrip("/")
+    hermes_api_key = os.getenv("TTM_HERMES_API_KEY", "")
+    hermes_owner_uid = os.getenv("TTM_HERMES_OWNER_UID", "").strip()
+    hermes_client_ip = os.getenv("TTM_HERMES_CLIENT_IP", "").strip()
+
     # --- voice activity detection ---
     vad_model = os.getenv("TTM_VAD_MODEL", str(Path(__file__).parent / "models" / "silero_vad.onnx"))
 

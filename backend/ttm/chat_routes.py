@@ -6,7 +6,7 @@ import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import chat, db, people, providers, speech
+from . import chat, db, hermes_voice, people, providers, speech
 
 log = logging.getLogger("ttm.chat")
 router = APIRouter()
@@ -116,15 +116,14 @@ async def _transcribe_upload(files, language) -> str:
     return " ".join(texts).strip()
 
 
-async def _form_files(request: Request):
-    form = await request.form()
+def _form_files(form):
     files = [v for k, v in form.multi_items() if hasattr(v, "read")]
     return files, form.get("language")
 
 
 @router.post("/v2/voice-message/transcribe")
 async def voice_transcribe(request: Request):
-    files, lang = await _form_files(request)
+    files, lang = _form_files(await request.form())
     if not files:
         return _err("no audio")
     try:
@@ -141,7 +140,16 @@ async def voice_transcribe(request: Request):
 async def voice_message(request: Request):
     """Speak a question, get the answer streamed back (the app reads it aloud with /v2/tts/synthesize)."""
     uid = request.state.uid
-    files, lang = await _form_files(request)
+    form = await request.form()
+    assistant = form.get("assistant")
+    if assistant not in (None, "hermes"):
+        return _err("unknown voice assistant")
+    if assistant == "hermes":
+        if not hermes_voice.configured():
+            return _voice_error("hermes_unavailable", "Talk to Hermes is not configured on this server.")
+        if not hermes_voice.allowed(uid, request.client.host if request.client else None):
+            return _voice_error("hermes_unavailable", "Talk to Hermes is not enabled for this device.")
+    files, lang = _form_files(form)
     if not files:
         return _err("no audio")
     try:
@@ -150,9 +158,9 @@ async def voice_message(request: Request):
         log.warning("voice question transcription failed: %s", type(e).__name__)
         return _err("transcription server unavailable", 503)
     if not question:
-        async def empty():
-            yield "error: " + json.dumps({"error": "empty_transcript", "message": "I did not catch that."}) + "\n\n"
-        return StreamingResponse(empty(), media_type="text/event-stream")
+        return _voice_error("empty_transcript", "I did not catch that.")
+    if assistant == "hermes":
+        return StreamingResponse(hermes_voice.reply(uid, question), media_type="text/event-stream")
     sid = chat.main_session(uid)["id"]
 
     async def stream():
@@ -163,6 +171,12 @@ async def voice_message(request: Request):
         async for line in chat.reply(uid, sid, question, human_id=human_id):
             yield line
 
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+def _voice_error(code, message):
+    async def stream():
+        yield hermes_voice.error_frame(code, message)
     return StreamingResponse(stream(), media_type="text/event-stream")
 
 

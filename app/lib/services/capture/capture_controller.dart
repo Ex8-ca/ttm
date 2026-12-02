@@ -1083,8 +1083,7 @@ class CaptureController extends ChangeNotifier
   List<List<int>> _commandBytes = [];
   int _voiceCommandSubmissionGeneration = 0;
   bool _voiceCommandStartedDuringOnboarding = false;
-  static const int _doubleTapAskQuestion =
-      3; // Double Tap Action: first double tap starts a question, the second sends it
+  VoiceQuestionDestination _voiceCommandDestination = VoiceQuestionDestination.omi;
   bool _isProcessingButtonEvent = false; // Guard to prevent overlapping button operations
   final LiveFinalizeGate _finalizeGate = LiveFinalizeGate();
   Timer? _voiceCommandTimeoutTimer; // 15s auto-end timer for voice questions
@@ -2031,8 +2030,14 @@ class CaptureController extends ChangeNotifier
     });
   }
 
-  // End voice command session and process the collected audio
+  // End voice command session and process the collected audio. Hermes always requires an explicit send.
   void _endVoiceCommandSession(String deviceId, {bool autoSubmitted = false}) {
+    final destination = _voiceCommandDestination;
+    if (autoSubmitted && destination == VoiceQuestionDestination.hermes) {
+      cancelActiveVoiceSession();
+      return;
+    }
+    _voiceCommandDestination = VoiceQuestionDestination.omi;
     _voiceCommandTimeoutTimer?.cancel();
     _voiceCommandTimeoutTimer = null;
     _voiceCommandSession = null;
@@ -2055,7 +2060,8 @@ class CaptureController extends ChangeNotifier
         'auto_submitted': autoSubmitted,
       }),
     );
-    unawaited(_processVoiceCommandBytes(deviceId, data, allowWhenDisabled: allowWhenDisabled));
+    unawaited(
+        _processVoiceCommandBytes(deviceId, data, allowWhenDisabled: allowWhenDisabled, destination: destination));
   }
 
   void cancelActiveVoiceSession() {
@@ -2067,6 +2073,7 @@ class CaptureController extends ChangeNotifier
     _voiceCommandTimeoutTimer = null;
     _voiceCommandSession = null;
     _voiceCommandTrigger = null;
+    _voiceCommandDestination = VoiceQuestionDestination.omi;
 
     _voiceCommandStartedDuringOnboarding = false;
     _commandBytes = [];
@@ -2144,6 +2151,12 @@ class CaptureController extends ChangeNotifier
       return;
     }
 
+    final doubleTapAction = SharedPreferencesUtil().doubleTapAction;
+    final hermesSelected = doubleTapAction == SharedPreferencesUtil.doubleTapTalkToHermes;
+    final hermesRecording = _voiceCommandDestination == VoiceQuestionDestination.hermes;
+    final voiceDoubleTap =
+        hermesRecording || hermesSelected || doubleTapAction == SharedPreferencesUtil.doubleTapAskQuestion;
+
     // double tap
     if (buttonState == 2) {
       Logger.debug("Double tap detected");
@@ -2154,9 +2167,16 @@ class CaptureController extends ChangeNotifier
         return;
       }
 
-      int doubleTapAction = SharedPreferencesUtil().doubleTapAction;
-
-      if (doubleTapAction == 1) {
+      // An active Hermes session keeps its send gesture even after settings change.
+      if (voiceDoubleTap) {
+        final destination = _voiceCommandSession == null
+            ? (hermesSelected ? VoiceQuestionDestination.hermes : VoiceQuestionDestination.omi)
+            : _voiceCommandDestination;
+        final feature = destination == VoiceQuestionDestination.hermes ? 'hermes' : 'ask';
+        PlatformManager.instance.analytics
+            .omiDoubleTap(feature: '${feature}_${_voiceCommandSession == null ? 'start' : 'send'}');
+        _toggleVoiceQuestion(deviceId, destination: destination);
+      } else if (doubleTapAction == 1) {
         // Pause/resume recording
         Logger.debug("Double tap: toggling pause/mute");
         _isProcessingButtonEvent = true;
@@ -2177,12 +2197,6 @@ class CaptureController extends ChangeNotifier
             _isProcessingButtonEvent = false;
           });
         }
-      } else if (doubleTapAction == _doubleTapAskQuestion) {
-        // First double tap starts listening for a question, the second sends it (same flow the single tap uses).
-        Logger.debug("Double tap: toggling voice question");
-        PlatformManager.instance.analytics
-            .omiDoubleTap(feature: _voiceCommandSession == null ? 'ask_start' : 'ask_send');
-        _toggleVoiceQuestion(deviceId);
       } else if (doubleTapAction == 2) {
         // Star ongoing conversation (doesn't end it)
         Logger.debug("Double tap: marking conversation for starring");
@@ -2211,19 +2225,17 @@ class CaptureController extends ChangeNotifier
     // Tap once to start, tap again to end
     if (buttonState == 1) {
       debugPrint("Single tap detected");
-      // "Ask a Question" on double tap means a single tap must never start (or send) a question: a stray touch on the pendant
-      // would otherwise open the microphone. Onboarding's own tutorial still uses the single tap, so it is exempt.
-      if (SharedPreferencesUtil().doubleTapAction == _doubleTapAskQuestion &&
-          deviceOnboardingProvider?.isOnboardingActive != true) {
-        debugPrint("Single tap ignored: double tap is set to ask a question");
+      // A stray tap must not start or send a double-tap question. The tutorial still uses single taps.
+      if (voiceDoubleTap && tutorial?.isOnboardingActive != true) {
+        debugPrint("Single tap ignored: voice questions are set to double tap");
         return;
       }
       _toggleVoiceQuestion(deviceId);
       return;
     }
 
-    // Legacy support: start long press (for voice commands) - older firmware
-    if (buttonState == 3 && _voiceCommandSession == null) {
+    // Legacy long-press questions must not start in Hermes mode: only a double tap can start one.
+    if (buttonState == 3 && _voiceCommandSession == null && !hermesSelected) {
       debugPrint("Legacy: Long press start detected");
       _voiceCommandSession = _now();
       _voiceCommandTrigger = _VoiceCommandTrigger.legacyLongPress;
@@ -2243,8 +2255,8 @@ class CaptureController extends ChangeNotifier
     }
   }
 
-  /// Start a voice question, or send the one in progress. Shared by the single tap and the "Ask a Question" double tap.
-  void _toggleVoiceQuestion(String deviceId) {
+  /// Start a voice question, or send the one in progress to the destination chosen at its start.
+  void _toggleVoiceQuestion(String deviceId, {VoiceQuestionDestination destination = VoiceQuestionDestination.omi}) {
     if (_voiceCommandSession == null) {
       final autoSubmittedAt = _lastVoiceCommandAutoSubmitAt;
       if (autoSubmittedAt != null && _now().difference(autoSubmittedAt) <= _voiceCommandAutoSubmitGrace) {
@@ -2261,6 +2273,7 @@ class CaptureController extends ChangeNotifier
       _lastVoiceCommandAutoSubmitAt = null;
       _voiceCommandSession = _now();
       _voiceCommandTrigger = _VoiceCommandTrigger.toggle;
+      _voiceCommandDestination = destination;
       _commandBytes = [];
       _voiceCommandStartedDuringOnboarding = deviceOnboardingProvider?.isOnboardingActive == true;
       if (_voiceCommandStartedDuringOnboarding) deviceOnboardingProvider!.onVoiceQuestionStarted();

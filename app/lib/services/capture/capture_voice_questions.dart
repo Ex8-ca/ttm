@@ -12,6 +12,7 @@ extension _CaptureVoiceQuestions on CaptureController {
     String deviceId,
     List<List<int>> data, {
     bool allowWhenDisabled = false,
+    VoiceQuestionDestination destination = VoiceQuestionDestination.omi,
   }) async {
     final submissionGeneration = _voiceCommandSubmissionGeneration;
     final deviceRevision = _deviceIdentityRevision;
@@ -65,6 +66,7 @@ extension _CaptureVoiceQuestions on CaptureController {
         },
         codec: codec,
         playResponseAudio: true,
+        destination: destination,
         onNoSpeech: () async {
           if (!isCurrent()) return;
           // A best-effort vibration is not request-completion authority. A

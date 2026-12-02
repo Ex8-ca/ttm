@@ -82,6 +82,17 @@ The summary prompt is a plain file: `ttm/templates/summary.md`. Override it by p
 * **Limits:** answers are only as good as the transcripts; retrieval is keyword-based, so vague questions can miss. One
   speech request is generated at a time. English only for now.
 
+## Talk to Hermes (optional)
+
+Set the `TTM_HERMES_*` variables in `.env.example` for a dedicated, restricted Hermes API gateway and the direct address and UID of
+the paired phone. Keep the dev backend on the private network, with no public or untrusted reverse proxy. Start with no write-capable
+tools: the audio may contain speech from someone near the wearer, and a prompt is not an authorization boundary.
+
+With an Omi paired, select **Talk to Hermes** as its double-press action. Double-press to start, wait for the haptic, speak, then
+double-press again to send. The existing TTM transcription service receives the clip; Hermes gets only that turn's text, not TTM's
+conversation history. It can retain the turn according to its own settings. TTM uses the existing voice playback and output preference
+to read the reply. Ordinary **Ask a Question** and ambient capture do not use this route.
+
 ## Summaries
 
 * **Right after a conversation ends** (silence for `conversation_timeout`, default 120 s) the configured model writes its title,

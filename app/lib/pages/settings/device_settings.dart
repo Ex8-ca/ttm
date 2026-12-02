@@ -211,8 +211,10 @@ class _DeviceSettingsState extends State<DeviceSettings> {
         return context.l10n.deviceOnboardingMuteUnmute;
       case 2:
         return context.l10n.starConversation;
-      case 3:
+      case SharedPreferencesUtil.doubleTapAskQuestion:
         return context.l10n.askQuestionDoubleTap;
+      case SharedPreferencesUtil.doubleTapTalkToHermes:
+        return context.l10n.talkToHermesDoubleTap;
       default:
         return context.l10n.endConversation;
     }

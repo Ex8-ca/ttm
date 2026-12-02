@@ -1,3 +1,6 @@
+/// Where an explicitly started voice question should be sent.
+enum VoiceQuestionDestination { omi, hermes }
+
 /// The outcome of one pendant question, independent of the currently open chat.
 enum VoiceQuestionFailure { noSpeech, busy, quota, unavailable }
 

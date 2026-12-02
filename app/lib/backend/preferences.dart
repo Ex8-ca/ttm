@@ -699,7 +699,10 @@ class SharedPreferencesUtil {
 
   set batchModeSuspendedForOnboarding(bool value) => saveBool('batchModeSuspendedForOnboarding', value);
 
-  // Double tap behavior: 0 = end conversation (default), 1 = pause/mute, 2 = star ongoing conversation
+  // Stored double-tap action IDs: 0 = end conversation, 1 = mute/unmute, 2 = star.
+  static const int doubleTapAskQuestion = 3;
+  static const int doubleTapTalkToHermes = 4;
+
   int get doubleTapAction => getInt('doubleTapAction');
 
   set doubleTapAction(int value) => saveInt('doubleTapAction', value);

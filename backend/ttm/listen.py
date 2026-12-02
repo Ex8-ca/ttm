@@ -177,6 +177,7 @@ class Session:
         if embs:
             await asyncio.to_thread(db.emb_put_many, self.uid, embs)
         log.info("conversation %s stored (%d segments)", conv["id"], len(segs))
+        _bg(memories.learn_from_conversation(self.uid, conv))          # facts for the Memories screen; never blocks or fails the conversation
         await self.send({"type": "memory_created", "memory": conv, "messages": []})
 
 
@@ -200,7 +201,6 @@ async def listen(ws: WebSocket, language="en", sample_rate=8000, codec="pcm8", c
             if m["type"] == "websocket.disconnect":
                 break
             if m.get("bytes"):
-        _bg(memories.learn_from_conversation(self.uid, conv))          # facts for the Memories screen; never blocks or fails the conversation
                 s.feed(dec.decode(m["bytes"]))
             # text frames (client state, evidence-frame headers) carry nothing we need yet
     except WebSocketDisconnect:
