@@ -15413,4 +15413,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firmwareVerifyingInstallation => 'Confirming installation… This may take up to 3 minutes.';
+
+  @override
+  String get talkToHermesDoubleTap => 'Talk to Hermes';
+
+  @override
+  String get talkToHermesDoubleTapHint =>
+      'Double tap to start a voice question, then double tap again to send it to Hermes. If you don’t send within 15 seconds, the question is discarded.';
 }

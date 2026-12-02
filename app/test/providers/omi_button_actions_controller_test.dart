@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,7 +70,9 @@ class _NoSocketCaptureProvider extends CaptureProvider {
 }
 
 class _RecordingCaptureExternalActions extends NoopCaptureExternalActions {
-  int sendCount = 0;
+  int get sendCount => destinations.length;
+  final destinations = <VoiceQuestionDestination>[];
+  final sentAudio = <List<List<int>>>[];
 
   @override
   Future<VoiceQuestionResult> sendVoiceMessageStreamToServer(
@@ -78,8 +81,10 @@ class _RecordingCaptureExternalActions extends NoopCaptureExternalActions {
     required Future<void> Function() onNoSpeech,
     required BleAudioCodec codec,
     required bool playResponseAudio,
+    VoiceQuestionDestination destination = VoiceQuestionDestination.omi,
   }) async {
-    sendCount++;
+    destinations.add(destination);
+    sentAudio.add(data);
     return const VoiceQuestionResult.answered("Test answer");
   }
 }
@@ -328,6 +333,119 @@ void main() {
     provider.handleButtonEventForTesting('test-id', 1);
     expect(provider.hasVoiceCommandSessionForTesting, isTrue);
     provider.dispose();
+  });
+
+  test('Talk to Hermes ignores single taps and sends only on the next double tap', () async {
+    SharedPreferencesUtil().doubleTapAction = 4;
+    final actions = _RecordingCaptureExternalActions();
+    final provider = _NoSocketCaptureProvider(
+      externalActions: actions,
+      audioCodecLoader: (_) async => BleAudioCodec.opus,
+      speakerHaptic: (_, __) async => true,
+    );
+    addTearDown(provider.dispose);
+    provider.updateRecordingDevice(_device(DeviceType.omi));
+
+    provider.handleButtonEventForTesting('test-id', 1);
+    provider.handleButtonEventForTesting('test-id', 3);
+    expect(provider.hasVoiceCommandSessionForTesting, isFalse);
+    provider.handleButtonEventForTesting('test-id', 2);
+    expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+    provider.addVoiceCommandBytesForTesting([1, 2, 3]);
+
+    // Changing settings mid-session must not let a single tap send it, or reroute it.
+    SharedPreferencesUtil().doubleTapAction = 0;
+    provider.handleButtonEventForTesting('test-id', 1);
+    provider.handleButtonEventForTesting('test-id', 5);
+    expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+    expect(actions.sendCount, 0);
+    provider.handleButtonEventForTesting('test-id', 2);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(provider.hasVoiceCommandSessionForTesting, isFalse);
+    expect(actions.destinations, [VoiceQuestionDestination.hermes]);
+  });
+
+  test('Talk to Hermes times out without uploading and drops the buffered audio', () {
+    SharedPreferencesUtil().doubleTapAction = 4;
+    final actions = _RecordingCaptureExternalActions();
+    final provider = _NoSocketCaptureProvider(
+      externalActions: actions,
+      audioCodecLoader: (_) async => BleAudioCodec.opus,
+      speakerHaptic: (_, __) async => true,
+    );
+    addTearDown(provider.dispose);
+    provider.updateRecordingDevice(_device(DeviceType.omi));
+
+    fakeAsync((clock) {
+      provider.handleButtonEventForTesting('test-id', 2);
+      provider.addVoiceCommandBytesForTesting([1, 2, 3]);
+      clock.elapse(const Duration(seconds: 14));
+      expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+      clock.elapse(const Duration(seconds: 1));
+      expect(provider.hasVoiceCommandSessionForTesting, isFalse);
+      expect(actions.sendCount, 0);
+
+      provider.handleButtonEventForTesting('test-id', 2);
+      expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+      expect(actions.sendCount, 0);
+      provider.addVoiceCommandBytesForTesting([4, 5, 6]);
+      provider.handleButtonEventForTesting('test-id', 2);
+      clock.flushMicrotasks();
+      expect(actions.destinations, [VoiceQuestionDestination.hermes]);
+      expect(actions.sentAudio.single, [
+        [4, 5, 6]
+      ]);
+    });
+  });
+
+  test('Ask a Question still auto-submits to Omi if the setting changes to Talk to Hermes', () {
+    SharedPreferencesUtil().doubleTapAction = 3;
+    final actions = _RecordingCaptureExternalActions();
+    final provider = _NoSocketCaptureProvider(
+      externalActions: actions,
+      audioCodecLoader: (_) async => BleAudioCodec.opus,
+      speakerHaptic: (_, __) async => true,
+    );
+    addTearDown(provider.dispose);
+    provider.updateRecordingDevice(_device(DeviceType.omi));
+
+    fakeAsync((clock) {
+      provider.handleButtonEventForTesting('test-id', 2);
+      provider.addVoiceCommandBytesForTesting([1, 2, 3]);
+      SharedPreferencesUtil().doubleTapAction = 4;
+      clock.elapse(const Duration(seconds: 15));
+
+      expect(provider.hasVoiceCommandSessionForTesting, isFalse);
+      expect(actions.destinations, [VoiceQuestionDestination.omi]);
+    });
+  });
+
+  test('the tutorial keeps its single-tap Omi question with Talk to Hermes selected', () async {
+    SharedPreferencesUtil().doubleTapAction = 4;
+    final actions = _RecordingCaptureExternalActions();
+    final provider = _NoSocketCaptureProvider(
+      externalActions: actions,
+      audioCodecLoader: (_) async => BleAudioCodec.opus,
+      speakerHaptic: (_, __) async => true,
+    );
+    final tutorial = DeviceOnboardingProvider()..startOnboarding();
+    addTearDown(tutorial.dispose);
+    addTearDown(provider.dispose);
+    tutorial.advanceStep();
+    provider.deviceOnboardingProvider = tutorial;
+    provider.updateRecordingDevice(_device(DeviceType.omi));
+
+    provider.handleButtonEventForTesting('test-id', 2);
+    expect(provider.hasVoiceCommandSessionForTesting, isFalse);
+    provider.handleButtonEventForTesting('test-id', 1);
+    expect(provider.hasVoiceCommandSessionForTesting, isTrue);
+    provider.addVoiceCommandBytesForTesting([1, 2, 3]);
+    provider.handleButtonEventForTesting('test-id', 1);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(actions.destinations, [VoiceQuestionDestination.omi]);
+    expect(tutorial.aiResponse, 'Test answer');
   });
 
   test('legacy long-press release still submits the voice question', () async {

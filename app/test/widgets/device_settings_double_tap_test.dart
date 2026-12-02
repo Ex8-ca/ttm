@@ -108,6 +108,22 @@ void main() {
     expect(find.text('Pause/Resume Recording'), findsNothing);
   });
 
+  testWidgets('Talk to Hermes can be selected and saved as the double-tap action', (tester) async {
+    final provider = _StubDeviceProvider();
+    addTearDown(provider.dispose);
+    await tester.pumpWidget(_app(provider));
+    await tester.pump();
+
+    await tester.tap(find.text('Mute / Unmute'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ask a Question'), findsOneWidget);
+    await tester.tap(find.text('Talk to Hermes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Talk to Hermes'), findsOneWidget);
+    expect(SharedPreferencesUtil().doubleTapAction, 4);
+  });
+
   testWidgets('Find triggers one guarded request for a connected Omi', (tester) async {
     final findCompleter = Completer<bool>();
     final provider = _StubDeviceProvider(

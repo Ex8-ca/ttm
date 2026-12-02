@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +35,51 @@ void main() {
     Env.overrideApiBaseUrl('http://127.0.0.1:1/');
   });
 
+  test('only explicit Hermes voice requests add the assistant field and keep the same SSE reply', () async {
+    final dir = await Directory.systemTemp.createTemp('voice-destination');
+    addTearDown(() => dir.delete(recursive: true));
+    final audio = File('${dir.path}/synthetic.opus')..writeAsBytesSync([1, 2, 3]);
+    final requests = <http.MultipartRequest>[];
+    final answer = base64Encode(utf8.encode(jsonEncode({
+      'id': 'voice-answer',
+      'created_at': '2026-01-01T00:00:00Z',
+      'sender': 'ai',
+      'type': 'text',
+      'text': 'Voice answer',
+    })));
+    final seams = ApiStreamingSeams(
+      headers: (_) async => <String, String>{},
+      transport: (request) async {
+        requests.add(request as http.MultipartRequest);
+        final body = utf8.encode('data: Voice answer\n\ndone: $answer\n\n');
+        return http.StreamedResponse(Stream.value(body), 200);
+      },
+    );
+    final provider = MessageProvider(
+      voiceAudioFileSaver: (_, __, ___) async => audio,
+      voiceReplyStreamer: (files, {language, destination, abort}) =>
+          sendVoiceMessageStreamServer(files, language: 'en', destination: destination, seams: seams, abort: abort),
+    );
+    addTearDown(provider.dispose);
+
+    const frames = [
+      [1]
+    ];
+    final regular = await provider.sendVoiceMessageStreamToServer(frames);
+    final hermes = await provider.sendVoiceMessageStreamToServer(frames, destination: VoiceQuestionDestination.hermes);
+
+    expect(regular.answer, 'Voice answer');
+    expect(hermes.answer, 'Voice answer');
+    expect(requests, hasLength(2));
+    for (final request in requests) {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/v2/voice-messages');
+      expect(request.files.single.field, 'files');
+    }
+    expect(requests[0].fields, {'language': 'en'});
+    expect(requests[1].fields, {'language': 'en', 'assistant': 'hermes'});
+  });
+
   test('a stalled reply body cannot hold the voice deadline open, and the request is aborted', () async {
     final dir = await Directory.systemTemp.createTemp('voice-deadline');
     addTearDown(() => dir.delete(recursive: true));
@@ -51,7 +97,8 @@ void main() {
     final provider = MessageProvider(
       voiceReplyTimeout: const Duration(milliseconds: 20),
       voiceAudioFileSaver: (_, __, ___) async => audio,
-      voiceReplyStreamer: (files, {language, abort}) => sendVoiceMessageStreamServer(files, seams: seams, abort: abort),
+      voiceReplyStreamer: (files, {language, destination, abort}) =>
+          sendVoiceMessageStreamServer(files, destination: destination, seams: seams, abort: abort),
     );
     addTearDown(provider.dispose);
 
@@ -98,8 +145,9 @@ void main() {
     final provider = MessageProvider(
       voiceReplyTimeout: const Duration(milliseconds: 20),
       voiceAudioFileSaver: (_, __, ___) async => audio,
-      voiceReplyStreamer: (files, {language, abort}) =>
-          calls == 0 ? sendVoiceMessageStreamServer(files, seams: seams, abort: abort) : answered.stream,
+      voiceReplyStreamer: (files, {language, destination, abort}) => calls == 0
+          ? sendVoiceMessageStreamServer(files, destination: destination, seams: seams, abort: abort)
+          : answered.stream,
     );
     addTearDown(provider.dispose);
 

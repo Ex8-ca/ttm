@@ -26976,6 +26976,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirming installation… This may take up to 3 minutes.'**
   String get firmwareVerifyingInstallation;
+
+  /// Double-tap action that records and sends a voice question to Hermes
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to Hermes'**
+  String get talkToHermesDoubleTap;
+
+  /// Explains the Talk to Hermes double-tap gestures and recording timeout
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap to start a voice question, then double tap again to send it to Hermes. If you don’t send within 15 seconds, the question is discarded.'**
+  String get talkToHermesDoubleTapHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

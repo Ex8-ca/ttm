@@ -9,6 +9,7 @@ import 'package:omi/backend/http/shared.dart';
 import 'package:omi/backend/schema/gen/messages_wire.g.dart' as wire;
 import 'package:omi/backend/schema/message.dart';
 import 'package:omi/env/env.dart';
+import 'package:omi/models/voice_question_result.dart';
 import 'package:omi/services/chat_video_sampler.dart';
 import 'package:omi/services/device_tools/device_tool_dispatcher.dart';
 import 'package:omi/utils/logger.dart';
@@ -336,13 +337,16 @@ Future<ServerMessage> getInitialAppMessage(String? appId) {
 }
 
 Stream<ServerMessageChunk> sendVoiceMessageStreamServer(List<File> files,
-    {String? language, ApiStreamingSeams? seams, Future<void>? abort}) async* {
+    {String? language, VoiceQuestionDestination? destination, ApiStreamingSeams? seams, Future<void>? abort}) async* {
   var messageId = "1000"; // Default new message
 
   await for (var line in makeMultipartStreamingApiCall(
     url: '${Env.apiBaseUrl}v2/voice-messages',
     files: files,
-    fields: language != null ? {'language': language} : {},
+    fields: {
+      if (language != null) 'language': language,
+      if (destination == VoiceQuestionDestination.hermes) 'assistant': 'hermes',
+    },
     seams: seams,
     abort: abort,
   )) {

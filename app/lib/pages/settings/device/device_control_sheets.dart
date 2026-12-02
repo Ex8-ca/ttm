@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:omi/backend/preferences.dart';
 import 'package:omi/ui/ui.dart';
 import 'package:omi/utils/l10n_extensions.dart';
 
@@ -26,11 +27,16 @@ String _micGainDescription(BuildContext context, int level) {
   return level >= 0 && level < descriptions.length ? descriptions[level] : '';
 }
 
-/// Lets the reader pick what a double tap on the device does. Resolves to the chosen action
-/// (0 end and process, 1 mute/unmute, 2 star, 3 ask a question), or null when dismissed.
+/// Lets the reader pick what a double tap on the device does, or dismiss without changing it.
 Future<int?> showDoubleTapActionSheet(BuildContext context, {required int current}) {
   final l10n = context.l10n;
-  final options = [l10n.endAndProcess, l10n.deviceOnboardingMuteUnmute, l10n.starOngoing, l10n.askQuestionDoubleTap];
+  final options = {
+    0: l10n.endAndProcess,
+    1: l10n.deviceOnboardingMuteUnmute,
+    2: l10n.starOngoing,
+    SharedPreferencesUtil.doubleTapAskQuestion: l10n.askQuestionDoubleTap,
+    SharedPreferencesUtil.doubleTapTalkToHermes: l10n.talkToHermesDoubleTap,
+  };
   return showOmiSheet<int>(
     context: context,
     title: l10n.doubleTapAction,
@@ -38,14 +44,16 @@ Future<int?> showDoubleTapActionSheet(BuildContext context, {required int curren
     builder: (sheetContext) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < options.length; i++)
+        for (final option in options.entries)
           Semantics(
-            selected: i == current,
+            selected: option.key == current,
             child: OmiSettingsRow(
-              title: options[i],
+              title: option.value,
+              subtitle:
+                  option.key == SharedPreferencesUtil.doubleTapTalkToHermes ? l10n.talkToHermesDoubleTapHint : null,
               showChevron: false,
-              trailing: i == current ? Icon(Icons.check, color: OmiColors.textPrimary, size: 20) : null,
-              onTap: () => Navigator.of(sheetContext).pop(i),
+              trailing: option.key == current ? Icon(Icons.check, color: OmiColors.textPrimary, size: 20) : null,
+              onTap: () => Navigator.of(sheetContext).pop(option.key),
             ),
           ),
       ],

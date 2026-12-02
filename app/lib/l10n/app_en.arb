@@ -18811,5 +18811,13 @@
   },
   "firmwareUpdateUnconfirmedMessage": "Couldn't confirm the update. Your pendant hasn't reconnected yet. Keep it nearby and check its firmware version before trying again.",
   "firmwareUpdateUnconfirmedTitle": "Update Not Confirmed",
-  "firmwareVerifyingInstallation": "Confirming installation… This may take up to 3 minutes."
+  "firmwareVerifyingInstallation": "Confirming installation… This may take up to 3 minutes.",
+  "talkToHermesDoubleTap": "Talk to Hermes",
+  "@talkToHermesDoubleTap": {
+    "description": "Double-tap action that records and sends a voice question to Hermes"
+  },
+  "talkToHermesDoubleTapHint": "Double tap to start a voice question, then double tap again to send it to Hermes. If you don’t send within 15 seconds, the question is discarded.",
+  "@talkToHermesDoubleTapHint": {
+    "description": "Explains the Talk to Hermes double-tap gestures and recording timeout"
+  }
 }
