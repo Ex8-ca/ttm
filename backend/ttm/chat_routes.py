@@ -145,7 +145,7 @@ async def voice_message(request: Request):
     if assistant not in (None, "hermes"):
         return _err("unknown voice assistant")
     if assistant == "hermes":
-        if not hermes_voice.configured():
+        if not hermes_voice.usable():
             return _voice_error("hermes_unavailable", "Talk to Hermes is not configured on this server.")
         if not hermes_voice.allowed(uid, request.client.host if request.client else None):
             return _voice_error("hermes_unavailable", "Talk to Hermes is not enabled for this device.")

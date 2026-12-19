@@ -8,6 +8,7 @@ import 'package:omi/brand.dart';
 import 'package:omi/env/backend_url_override.dart';
 import 'package:omi/env/env.dart';
 import 'package:omi/pages/settings/calendar_card.dart';
+import 'package:omi/pages/settings/ask_destination_card.dart';
 import 'package:omi/pages/settings/summary_model_card.dart';
 
 /// Where this phone sends audio and talks to: the user's own TTM server (Docker on a LAN, tailnet or domain).
@@ -139,6 +140,10 @@ class _ServerPageState extends State<ServerPage> {
           const Divider(),
           const SizedBox(height: 16),
           const SummaryModelCard(),
+          const SizedBox(height: 28),
+          const Divider(),
+          const SizedBox(height: 16),
+          const AskDestinationCard(),
           const SizedBox(height: 28),
           const Divider(),
           const SizedBox(height: 16),

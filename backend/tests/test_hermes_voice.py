@@ -52,7 +52,8 @@ def test_explicit_hermes_turn_sends_only_the_transcript_and_returns_ttm_frames(c
                               (frames[2], "ai", "Take a coat.\n\nIt is snowing.")):
         msg = json.loads(base64.b64decode(frame.split(": ", 1)[1]))
         assert msg["sender"] == role and msg["text"] == text
-    assert client.get("/v2/messages", headers=auth_header()).json() == []
+    # The exchange is kept in the TTM chat so the answer can be read in the app.
+    assert [m["text"] for m in client.get("/v2/messages", headers=auth_header()).json()] == ["What is the weather?", "Take a coat.\n\nIt is snowing."]
 
 
 def test_unapproved_source_and_uid_do_not_transcribe(configured, auth_header, monkeypatch):
