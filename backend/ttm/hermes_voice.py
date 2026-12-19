@@ -6,7 +6,7 @@ import logging
 
 import httpx
 
-from . import chat
+from . import chat, db, providers
 from .config import settings
 
 log = logging.getLogger("ttm.hermes_voice")
@@ -39,10 +39,45 @@ def error_frame(code, message):
     return "error: " + json.dumps({"error": code, "message": message}) + "\n\n"
 
 
+def app_destination():
+    """The destination the owner picked in the app (Hermes / OpenAI / Anthropic), or None to use the restricted gateway."""
+    cfg = providers.ask_cfg()
+    return cfg if cfg["provider"] != "ttm" else None
+
+
+def usable():
+    return app_destination() is not None or configured()
+
+
+def _save_turn(uid, question, text):
+    """Keep the exchange in the TTM chat so the answer can be read in the app."""
+    sid = chat.main_session(uid)["id"]
+    db.chat_message_put(uid, sid, chat._msg(uid, sid, "human", question))
+    a = chat._msg(uid, sid, "ai", text)
+    db.chat_message_put(uid, sid, a)
+    chat.session_touch(uid, sid, add=2, title=question[:48], preview=text)
+    return a
+
+
 async def reply(uid, question):
-    # Do not include ongoing recordings, TTM chat history or a client-supplied
-    # destination. The TTM turn itself is not written into the chat database.
+    # Only the question is sent: never recordings, TTM chat history or a client-supplied destination.
     yield "message: " + chat.b64(chat._msg(uid, "", "human", question)) + "\n\n"
+    dest = app_destination()
+    if dest is not None:
+        try:
+            text = await asyncio.wait_for(providers.ask_external(question, uid, dest), 120)
+            if not text:
+                raise ValueError("empty answer")
+        except (httpx.HTTPError, TimeoutError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as exc:
+            log.warning("ask destination %s unavailable: %s", dest["provider"], type(exc).__name__)
+            yield error_frame("hermes_unavailable", f"{dest['provider'].title()} did not answer. Check Settings > Server > Ask destination.")
+            return
+        text = text.strip().replace("\r\n", "\n").replace("\r", "\n")
+        a = _save_turn(uid, question, text)
+        for i in range(0, len(text), 48):
+            yield "data: " + text[i:i + 48].replace("\n", "__CRLF__") + "\n\n"
+        yield "done: " + chat.b64(a) + "\n\n"
+        return
     try:
         async with asyncio.timeout(35), httpx.AsyncClient(trust_env=False) as client:
             response = await client.post(
@@ -74,4 +109,5 @@ async def reply(uid, question):
     for i in range(0, len(text), 48):
         chunk = text[i:i + 48].replace("\n", "__CRLF__")
         yield "data: " + chunk + "\n\n"
-    yield "done: " + chat.b64(chat._msg(uid, "", "ai", text)) + "\n\n"
+    a = _save_turn(uid, question, text)
+    yield "done: " + chat.b64(a) + "\n\n"

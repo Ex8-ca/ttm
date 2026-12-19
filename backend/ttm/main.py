@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
-from . import appointments, tasks, chat_routes, daily, db, goals, listen, memories, providers, speakers, voice_routes
+from . import hermes_voice, appointments, tasks, chat_routes, daily, db, goals, listen, memories, providers, speakers, voice_routes
 from .auth import uid_allowed, uid_from_headers
 from .config import settings
 
@@ -180,12 +180,33 @@ async def ttm_settings():
     c = providers.llm_cfg()
     return {"llm": {"provider": c["provider"], "base_url": c["base_url"], "model": c["model"], "no_think": bool(c["no_think"]),
                     "has_key": bool(c["api_key"])},
+            "ask": {k: v for k, v in providers.ask_cfg().items() if k != "api_key"} | {"has_key": bool(providers.ask_cfg()["api_key"])},
             "daily_delivery": {"configured": bool(settings.daily_hook_url), "kind": settings.daily_hook_kind}}
 
 
 @app.patch("/v1/ttm/settings")
 async def ttm_settings_patch(request: Request):
-    b = (await request.json()).get("llm", {})
+    body = await request.json()
+    if "ask" in body:
+        if not hermes_voice.allowed(request.state.uid, request.client.host if request.client else None):
+            return JSONResponse({"detail": "Only the owner's paired phone can change the ask destination."}, status_code=403)
+        a = body["ask"]
+        cur = dict(db.kv_get("_server", "ask", {}))
+        if "provider" in a:
+            if a["provider"] not in providers.ASK_PROVIDERS:
+                return JSONResponse({"detail": "unknown provider"}, status_code=400)
+            cur["provider"] = a["provider"]
+        if "base_url" in a:
+            u = str(a["base_url"]).strip()
+            if u and not re.match(r"^https?://[^\s]+$", u):
+                return JSONResponse({"detail": "base_url must start with http:// or https://"}, status_code=400)
+            cur["base_url"] = u
+        if "model" in a:
+            cur["model"] = str(a["model"]).strip()
+        if a.get("api_key"):
+            cur["api_key"] = str(a["api_key"]).strip()
+        db.kv_set("_server", "ask", cur)
+    b = body.get("llm", {})
     cur = dict(db.kv_get("_server", "llm", {}))
     if "provider" in b and b["provider"] in ("openai", "anthropic", "none"):
         cur["provider"] = b["provider"]
@@ -200,7 +221,8 @@ async def ttm_settings_patch(request: Request):
         cur["api_key"] = str(b["api_key"]).strip()
     if "no_think" in b:
         cur["no_think"] = bool(b["no_think"])
-    db.kv_set("_server", "llm", cur)
+    if b:
+        db.kv_set("_server", "llm", cur)
     return {"status": "ok"}
 
 
@@ -214,6 +236,21 @@ async def ttm_test_llm():
         res = {"ok": False, "ms": int((time.time() - t) * 1000), "error": f"{type(e).__name__}: {str(e)[:160]}"}
     res["server"] = await providers.whats_running()
     return res
+
+
+@app.post("/v1/ttm/settings/test-ask")
+async def ttm_test_ask(request: Request):
+    if not hermes_voice.allowed(request.state.uid, request.client.host if request.client else None):
+        return JSONResponse({"detail": "Only the owner's paired phone can test the ask destination."}, status_code=403)
+    cfg = providers.ask_cfg()
+    if cfg["provider"] == "ttm":
+        return {"ok": True, "provider": "ttm", "reply": "Questions are answered from your own conversations."}
+    t = time.time()
+    try:
+        out = await providers.ask_external("Reply with exactly the word: OK", request.state.uid, cfg)
+        return {"ok": bool(out), "provider": cfg["provider"], "ms": int((time.time() - t) * 1000), "reply": out[:80]}
+    except Exception as e:
+        return {"ok": False, "provider": cfg["provider"], "ms": int((time.time() - t) * 1000), "error": f"{type(e).__name__}: {str(e)[:160]}"}
 
 
 # ---- daily recaps ----

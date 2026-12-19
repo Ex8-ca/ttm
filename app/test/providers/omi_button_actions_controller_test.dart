@@ -89,6 +89,21 @@ class _RecordingCaptureExternalActions extends NoopCaptureExternalActions {
   }
 }
 
+class _NoSpeechCaptureExternalActions extends NoopCaptureExternalActions {
+  @override
+  Future<VoiceQuestionResult> sendVoiceMessageStreamToServer(
+    List<List<int>> data, {
+    required void Function() onFirstChunkRecived,
+    required Future<void> Function() onNoSpeech,
+    required BleAudioCodec codec,
+    required bool playResponseAudio,
+    VoiceQuestionDestination destination = VoiceQuestionDestination.omi,
+  }) async {
+    await onNoSpeech();
+    return const VoiceQuestionResult.failed(VoiceQuestionFailure.noSpeech);
+  }
+}
+
 BtDevice _device(DeviceType type) => BtDevice(name: 'test-device', id: 'test-id', type: type, rssi: -40);
 
 void main() {
@@ -166,6 +181,30 @@ void main() {
     ], expected);
     expect(actions.sendCount, 1);
     provider.dispose();
+  });
+
+  test('pendant buzzes three times when the question is answered, twice when it was not heard', () async {
+    Future<List<int>> buzzesFor(CaptureExternalActions actions) async {
+      final levels = <int>[];
+      final provider = _NoSocketCaptureProvider(
+        externalActions: actions,
+        audioCodecLoader: (_) async => BleAudioCodec.opus,
+        speakerHaptic: (_, level) async {
+          levels.add(level);
+          return true;
+        },
+      );
+      provider.updateRecordingDevice(_device(DeviceType.omi));
+      provider.handleButtonEventForTesting('test-id', 1); // start: one 100 ms buzz
+      provider.addVoiceCommandBytesForTesting(<int>[1, 2, 3]);
+      provider.handleButtonEventForTesting('test-id', 1); // send
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      provider.dispose();
+      return levels.sublist(1); // drop the start buzz
+    }
+
+    expect(await buzzesFor(_RecordingCaptureExternalActions()), [1, 1, 1]);
+    expect(await buzzesFor(_NoSpeechCaptureExternalActions()), [1, 1]);
   });
 
   test('disabled Omi actions still deliver tutorial button events', () {

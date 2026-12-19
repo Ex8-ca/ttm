@@ -160,3 +160,47 @@ async def whats_running() -> dict:
         else:
             out["match"] = cfg["model"] in out["aliases"]
     return out
+
+
+# ---- where spoken questions are answered (Ask destination) ----
+ASK_PROVIDERS = ("ttm", "hermes", "openai", "anthropic")
+ASK_SYSTEM = ("This is a spoken request from the owner's wearable pendant, transcribed from microphone audio, so it may be misheard. "
+              "Ask for clarification if it is ambiguous, and confirm before anything destructive or irreversible. "
+              "Reply in 1 to 3 short plain sentences without Markdown, so it reads well aloud.")
+
+
+def ask_cfg() -> dict:
+    """Saved in the app (server-wide). provider 'ttm' = answer from your own conversations with the summary model."""
+    c = {"provider": "ttm", "base_url": "", "model": "", "api_key": ""}
+    c.update({k: v for k, v in db.kv_get("_server", "ask", {}).items() if v is not None})
+    c["base_url"] = str(c["base_url"]).rstrip("/")
+    return c
+
+
+async def ask_external(question: str, uid: str, cfg: dict | None = None) -> str:
+    """Send ONLY the question to the chosen assistant and return its answer. Raises on any failure (the caller falls back)."""
+    cfg = cfg or ask_cfg()
+    p = cfg["provider"]
+    if p not in ("hermes", "openai", "anthropic"):
+        raise RuntimeError("ask destination is not external")
+    if not cfg["base_url"] and p != "anthropic":
+        raise RuntimeError("no ask endpoint configured")
+    async with httpx.AsyncClient(timeout=settings.llm_timeout) as c:
+        if p == "anthropic":
+            if not cfg["model"] or not cfg["api_key"]:
+                raise RuntimeError("anthropic needs a model and an API key")
+            r = await c.post((cfg["base_url"] or "https://api.anthropic.com") + "/v1/messages",
+                             headers={"x-api-key": cfg["api_key"], "anthropic-version": "2023-06-01"},
+                             json={"model": cfg["model"], "max_tokens": 1024, "system": ASK_SYSTEM,
+                                   "messages": [{"role": "user", "content": question}]})
+            r.raise_for_status()
+            return "".join(b.get("text", "") for b in r.json()["content"]).strip()
+        headers = {"Authorization": f"Bearer {cfg['api_key']}"} if cfg["api_key"] else {}
+        if p == "hermes" and cfg["api_key"]:
+            # one continuing Hermes session, so every pendant question lands in the same thread (needs the Hermes API key)
+            headers["X-Hermes-Session-Id"] = "ttm-pendant"
+        r = await c.post(f"{cfg['base_url']}/chat/completions", headers=headers,
+                         json={"model": cfg["model"] or "hermes-agent", "max_tokens": 1024,
+                               "messages": [{"role": "system", "content": ASK_SYSTEM}, {"role": "user", "content": question}]})
+        r.raise_for_status()
+        return (r.json()["choices"][0]["message"].get("content") or "").strip()

@@ -61,9 +61,8 @@ extension _CaptureVoiceQuestions on CaptureController {
     try {
       final result = await externalActions.sendVoiceMessageStreamToServer(
         data,
-        onFirstChunkRecived: () {
-          if (isCurrent()) _playSpeakerHaptic(deviceId, 2);
-        },
+        // No cue on the first chunk: the pendant buzzes twice for "didn't catch that" and three times once answered.
+        onFirstChunkRecived: () {},
         codec: codec,
         playResponseAudio: true,
         destination: destination,
@@ -76,10 +75,23 @@ extension _CaptureVoiceQuestions on CaptureController {
           }));
         },
       );
+      if (isCurrent() && result.answer != null && result.failure == null) {
+        unawaited(_playVoiceQuestionAnsweredHaptic(deviceId).catchError((Object error) {
+          Logger.warning('Pendant answered haptic failed: ${error.runtimeType}');
+        }));
+      }
       finish(result);
     } catch (error) {
       Logger.warning('Pendant voice question failed: ${error.runtimeType}');
       finish(const VoiceQuestionResult.failed(VoiceQuestionFailure.unavailable));
+    }
+  }
+
+  /// Three short buzzes: the question was answered.
+  Future<void> _playVoiceQuestionAnsweredHaptic(String deviceId) async {
+    for (var i = 0; i < 3; i++) {
+      if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 80));
+      if (!await _playSpeakerHaptic(deviceId, 1)) return;
     }
   }
 
