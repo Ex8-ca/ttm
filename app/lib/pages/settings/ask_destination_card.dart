@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:omi/backend/http/shared.dart';
 import 'package:omi/env/env.dart';
@@ -9,7 +10,17 @@ import 'package:omi/env/env.dart';
 /// Default = the restricted pendant gateway the server operator configured; Hermes / OpenAI-compatible / Anthropic = the assistant you pick, saved on YOUR server
 /// (the API key is sent there once and never comes back to the phone).
 class AskDestinationCard extends StatefulWidget {
-  const AskDestinationCard({super.key});
+  const AskDestinationCard({super.key, this.apiCall, this.baseUrl});
+
+  /// Seams for tests; production uses the app's authenticated [makeApiCall] and the configured server address.
+  final Future<http.Response?> Function({
+    required String url,
+    required Map<String, String> headers,
+    required String body,
+    required String method,
+    Duration? timeout,
+  })? apiCall;
+  final String? baseUrl;
 
   @override
   State<AskDestinationCard> createState() => _AskDestinationCardState();
@@ -23,10 +34,20 @@ class _AskDestinationCardState extends State<AskDestinationCard> {
   bool _hasKey = false;
   bool _loaded = false;
   bool _busy = false;
+  bool _finding = false;
   String? _msg;
   String? _err;
 
-  String get _base => Env.apiBaseUrl ?? '';
+  String get _base => widget.baseUrl ?? Env.apiBaseUrl ?? '';
+
+  Future<http.Response?> _call({
+    required String url,
+    required Map<String, String> headers,
+    required String body,
+    required String method,
+    Duration? timeout,
+  }) =>
+      (widget.apiCall ?? makeApiCall)(url: url, headers: headers, body: body, method: method, timeout: timeout);
 
   static const _hints = {
     'hermes': 'http://ai5080.taila6e2e.ts.net:6789/v1',
@@ -49,7 +70,7 @@ class _AskDestinationCardState extends State<AskDestinationCard> {
   }
 
   Future<void> _load() async {
-    final r = await makeApiCall(url: '${_base}v1/ttm/settings', headers: {}, body: '', method: 'GET');
+    final r = await _call(url: '${_base}v1/ttm/settings', headers: {}, body: '', method: 'GET');
     if (!mounted) return;
     if (r == null || r.statusCode != 200) {
       setState(() => _err = 'Could not read settings from the server.');
@@ -71,7 +92,7 @@ class _AskDestinationCardState extends State<AskDestinationCard> {
       _msg = null;
       _err = null;
     });
-    final r = await makeApiCall(
+    final r = await _call(
         url: '${_base}v1/ttm/settings',
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -96,13 +117,76 @@ class _AskDestinationCardState extends State<AskDestinationCard> {
     });
   }
 
+  /// Ask the endpoint (with the values typed above, saved or not) which models it offers, then let the user pick one.
+  Future<void> _findModels() async {
+    setState(() {
+      _finding = true;
+      _msg = null;
+      _err = null;
+    });
+    final r = await _call(
+        url: '${_base}v1/ttm/settings/ask-models',
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'provider': _provider,
+          'base_url': _url.text.trim(),
+          if (_key.text.trim().isNotEmpty) 'api_key': _key.text.trim(),
+        }),
+        method: 'POST',
+        timeout: const Duration(seconds: 30));
+    if (!mounted) return;
+    List<String> models = [];
+    String? error;
+    if (r == null) {
+      error = 'No answer from the server.';
+    } else if (r.statusCode != 200) {
+      error = r.statusCode == 403 ? 'Only your paired phone can look up models.' : 'Lookup failed (${r.statusCode}).';
+    } else {
+      final j = jsonDecode(r.body) as Map<String, dynamic>;
+      models = [for (final m in (j['models'] as List? ?? const [])) m.toString()];
+      error = j['error'] as String?;
+    }
+    setState(() {
+      _finding = false;
+      if (models.isEmpty) _err = error ?? 'The endpoint listed no models.';
+    });
+    if (models.isEmpty) return;
+    if (models.length == 1) {
+      setState(() {
+        _model.text = models.single;
+        _msg = 'Found ${models.single}. Press Save to keep it.';
+      });
+      return;
+    }
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          child: ListView(shrinkWrap: true, children: [
+            const Padding(padding: EdgeInsets.all(16), child: Text('Pick a model')),
+            for (final m in models)
+              ListTile(title: Text(m), selected: m == _model.text.trim(), onTap: () => Navigator.pop(ctx, m)),
+          ]),
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _model.text = picked;
+        _msg = 'Selected $picked. Press Save to keep it.';
+      });
+    }
+  }
+
   Future<void> _test() async {
     setState(() {
       _busy = true;
       _msg = null;
       _err = null;
     });
-    final r = await makeApiCall(
+    final r = await _call(
         url: '${_base}v1/ttm/settings/test-ask',
         headers: {'Content-Type': 'application/json'},
         body: '{}',
@@ -141,6 +225,7 @@ class _AskDestinationCardState extends State<AskDestinationCard> {
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         initialValue: _provider,
+        isExpanded: true,
         decoration: const InputDecoration(labelText: 'Answer with', border: OutlineInputBorder()),
         items: const [
           DropdownMenuItem(value: 'ttm', child: Text('Restricted pendant gateway (default)')),
@@ -167,9 +252,13 @@ class _AskDestinationCardState extends State<AskDestinationCard> {
           controller: _model,
           autocorrect: false,
           decoration: InputDecoration(
-              labelText: 'Model name',
-              helperText: _provider == 'hermes' ? 'Leave blank to use hermes-agent.' : null,
-              border: const OutlineInputBorder()),
+            labelText: 'Model name',
+            helperText: _provider == 'hermes' ? 'Leave blank to use hermes-agent, or find the list.' : 'Type one, or find the list.',
+            border: const OutlineInputBorder(),
+            suffixIcon: _finding
+                ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+                : IconButton(tooltip: 'Find models', icon: const Icon(Icons.search), onPressed: _busy ? null : _findModels),
+          ),
         ),
         const SizedBox(height: 12),
         TextField(

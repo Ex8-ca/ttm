@@ -204,3 +204,23 @@ async def ask_external(question: str, uid: str, cfg: dict | None = None) -> str:
                                "messages": [{"role": "system", "content": ASK_SYSTEM}, {"role": "user", "content": question}]})
         r.raise_for_status()
         return (r.json()["choices"][0]["message"].get("content") or "").strip()
+
+
+async def ask_models(provider: str, base_url: str, api_key: str = "") -> list[str]:
+    """Ask the endpoint which models it offers (GET /models). Uses the saved key when none is given. Raises on failure."""
+    saved = ask_cfg()
+    key = api_key or (saved["api_key"] if saved["provider"] == provider else "")
+    base = base_url.strip().rstrip("/")
+    if provider == "anthropic":
+        url, headers = (base or "https://api.anthropic.com") + "/v1/models?limit=100", {"x-api-key": key, "anthropic-version": "2023-06-01"}
+    elif provider in ("hermes", "openai"):
+        if not base:
+            raise RuntimeError("enter the endpoint first")
+        url, headers = base + "/models", ({"Authorization": f"Bearer {key}"} if key else {})
+    else:
+        raise RuntimeError("this destination has no model list")
+    async with httpx.AsyncClient(timeout=15) as c:
+        r = await c.get(url, headers=headers)
+    r.raise_for_status()
+    ids = [str(m.get("id")) for m in r.json().get("data", []) if m.get("id")]
+    return sorted(set(ids))

@@ -148,9 +148,10 @@ class _SummaryModelCardState extends State<SummaryModelCard> {
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         initialValue: _provider,
+        isExpanded: true,
         decoration: const InputDecoration(labelText: 'Type', border: OutlineInputBorder()),
         items: const [
-          DropdownMenuItem(value: 'openai', child: Text('OpenAI-compatible (local, OpenAI, Groq, ...)')),
+          DropdownMenuItem(value: 'openai', child: Text('OpenAI-compatible (local, OpenAI, Groq, ...)', overflow: TextOverflow.ellipsis)),
           DropdownMenuItem(value: 'anthropic', child: Text('Anthropic')),
           DropdownMenuItem(value: 'none', child: Text('None (no summaries)')),
         ],

@@ -9,6 +9,7 @@ import urllib.parse
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import httpx
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import JSONResponse, Response
 
@@ -251,6 +252,23 @@ async def ttm_test_ask(request: Request):
         return {"ok": bool(out), "provider": cfg["provider"], "ms": int((time.time() - t) * 1000), "reply": out[:80]}
     except Exception as e:
         return {"ok": False, "provider": cfg["provider"], "ms": int((time.time() - t) * 1000), "error": f"{type(e).__name__}: {str(e)[:160]}"}
+
+
+@app.post("/v1/ttm/settings/ask-models")
+async def ttm_ask_models(request: Request):
+    """List the models an endpoint offers, so the app can offer a pick-list. Takes the form's values (not yet saved)."""
+    if not hermes_voice.allowed(request.state.uid, request.client.host if request.client else None):
+        return JSONResponse({"detail": "Only the owner's paired phone can look up models."}, status_code=403)
+    b = await request.json()
+    base = str(b.get("base_url", "")).strip()
+    if base and not re.match(r"^https?://[^\s]+$", base):
+        return JSONResponse({"detail": "base_url must start with http:// or https://"}, status_code=400)
+    try:
+        return {"models": await providers.ask_models(str(b.get("provider", "")), base, str(b.get("api_key", "")).strip())}
+    except httpx.HTTPStatusError as e:
+        return {"models": [], "error": f"The endpoint answered {e.response.status_code}" + (" (check the API key)" if e.response.status_code in (401, 403) else "")}
+    except Exception as e:
+        return {"models": [], "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
 
 # ---- daily recaps ----
